@@ -56,6 +56,23 @@ const RATE_FMT = { 'XAUUSD': v => '$' + fmt(v), 'EURUSD': v => v?.toFixed(4), 'B
 // Золото котируется за тройскую унцию, а на руках оно в граммах — монетами и слитками.
 // В базе держим унции: бэкенд считает qty × курс и ничего не знает про единицы. Вводить и
 // показывать даём в граммах, унции — рядом в подсказке.
+// ===== Валюта сводок =====
+// Позиции хранятся и показываются в своей валюте, а итоги раньше всегда считались в евро:
+// половину портфеля приходилось пересчитывать в уме. Теперь валюта сводок переключается.
+// Это настройка показа, а не данных, поэтому живёт на устройстве: на Маке и телефоне
+// удобно смотреть по-разному.
+let finCur = (() => { try { return localStorage.finCur || 'both'; } catch (e) { return 'both'; } })();
+const FIN_CUR = [['both', 'обе'], ['eur', '€'], ['usd', '$']];
+const finRate = () => ((typeof finData === 'undefined' ? null : finData)?.rates || [])
+  .find(r => r.symbol === 'EURUSD')?.price || 1.08;
+// крупные места (карточки, шапки частей, ВСЕГО): в режиме «обе» показываем пару
+const cSum = eur => finCur === 'usd' ? `${fmt((eur || 0) * finRate())} $`
+  : finCur === 'eur' ? fmtE(eur)
+  : `${fmtE(eur)} <span class="curalt">· ${fmt((eur || 0) * finRate())} $</span>`;
+// ячейки таблицы и текст: одна валюта, вторая — в подсказке. В «обе» основная — евро
+const cOne = eur => finCur === 'usd' ? `${fmt((eur || 0) * finRate())} $` : fmtE(eur);
+const cAlt = eur => finCur === 'usd' ? `${fmt(eur)} €` : `${fmt((eur || 0) * finRate())} $`;
+
 const OZT_G = 31.1034768;
 const isMassSym = sym => sym === 'XAUUSD';
 const inGrams = oz => (oz || 0) * OZT_G;
@@ -173,11 +190,11 @@ function portRows(it, depth, ctx) {
       ? `<td class="r num now sep"><span class="pill btn" data-fcur="${it.id}:${cur}" title="валюта позиции — клик${cur === '€' ? ' · курс тикера в $ пересчитан по EURUSD' : ''}">${cur}</span> ⚡ <span class="ed" data-fe="tgt:${it.id}:value:num" title="авто: ${qtyText(it)} × курс ${fesc(it.rate_symbol)}${isMassSym(it.rate_symbol) ? ` (${it.qty} oz)` : ''}${cur === '€' ? ' · в € по EURUSD' : ''} · клик — вписать сумму вручную, количество пересчитается под неё">${fmt(it.value)}</span>${shareSub}</td>`
       : editable
         ? `<td class="r num now sep"><span class="pill btn" data-fcur="${it.id}:${cur}" title="сменить валюту">${cur}</span> <span class="ed" data-fe="tgt:${it.id}:value:num" title="сколько размещено сейчас (клик)">${it.value != null ? fmt(it.value) : '—'}</span>${shareSub}</td>`
-        : `<td class="r num now sep">${fmtE(it.eur)}${shareSub}</td>`;
+        : `<td class="r num now sep" title="${cAlt(it.eur)}">${cOne(it.eur)}${shareSub}</td>`;
     // «Станет» — только когда переносы запланированы; иначе колонка молчит, а не повторяет «Сейчас»
     // «Станет» заполнено всегда: без переносов равно «Сейчас». Так колонку можно читать
     // сверху вниз и сверять с «Целью», а перенос выделяется стрелкой и цветом.
-    const becameShown = editable ? fmt((it.value || 0) + netCur) : fmtE((it.eur || 0) + net);
+    const becameShown = editable ? fmt((it.value || 0) + netCur) : cOne((it.eur || 0) + net);
     const becameCell = `<td class="r num became">${net === 0 ? `<span class="quiet">${becameShown}</span>`
       : `<span class="${net > 0 ? 'up' : 'down'}" title="сейчас ${editable ? fmt(it.value || 0) : fmtE(it.eur)} ${net > 0 ? '+' : '−'} ${fmt(Math.abs(editable ? netCur : net))} переносами">→ ${becameShown}</span>`}</td>`;
     // покупка и прирост — из прежней вкладки «Факт», они не дублируются нигде больше
@@ -357,7 +374,7 @@ function portCard(it, depth, ctx) {
   const cur = it.currency ?? '€';
   const val = editable
     ? `<span class="ed num" data-fe="${pfx}:${it.id}:value:num">${it.value != null ? fmt(it.value) : '—'}</span> <span class="meta">${cur}</span>`
-    : `<span class="num">${fmtE(it.eur)}</span>`;
+    : `<span class="num" title="${cAlt(it.eur)}">${cOne(it.eur)}</span>`;
   const g = (!target && it.invested != null && it.invested && !(editable && it.buy_value == null)) ? (it.investedCur - it.invested) / it.invested * 100 : null;
   const pTot = !target && ctx?.total > 0 && it.eur > 0 ? it.eur / ctx.total * 100 : null;
   const pCat = !target && ctx?.parentEur > 0 && it.eur > 0 ? it.eur / ctx.parentEur * 100 : null;   // внутри своего раздела
@@ -376,7 +393,7 @@ function portCard(it, depth, ctx) {
     const net = ctx?.netByPath?.[path] || 0;
     const netCur = cur === '$' ? net * (ctx?.rate || 1.08) : net;   // в валюте позиции
     const becameStr = net === 0 ? ''
-      : `<span class="${net > 0 ? 'up' : 'down'}">стало ${editable ? fmt((it.value || 0) + netCur) + ' ' + fesc(cur) : fmtE((it.eur || 0) + net)}</span>`;
+      : `<span class="${net > 0 ? 'up' : 'down'}">стало ${editable ? fmt((it.value || 0) + netCur) + ' ' + fesc(cur) : cOne((it.eur || 0) + net)}</span>`;
     const capT = ctx?.total || 0;
     const planRow = it.planEur;
     const gap = planRow != null ? ((it.eur || 0) + net) - planRow : null;   // стало − цель, в €
@@ -387,7 +404,7 @@ function portCard(it, depth, ctx) {
       : `<span class="ed${it.planPin === 'pct' ? ' pinned' : ''}" data-fgoalpct="${it.id}:${(ctx?.planWithout?.(it.id) ?? 0).toFixed(2)}:${capT.toFixed(2)}:${ctx?.rate || 1.08}:${cur}" title="доля в сумме целей ${scopePart} — ${fmt(ctx?.planTotal || 0)} € (клик — вписать)">${planPct != null ? planPct.toFixed(1) : '—'}%</span>`;
     const planStr = `<span class="meta">цель: ${pctBox} / <span class="ed${it.planPin === 'eur' ? ' pinned' : ''}" data-fe="tgt:${it.id}:target_value:num" title="цель суммой (клик закрепит её)">${pEur != null ? fmt(pEur) : '—'}</span> ${fesc(cur)}</span>`;
     const gapStr = gap == null ? '' : Math.abs(gap) < 1 ? '<span class="up">✓ в цели</span>'
-      : gap > 0 ? `<span class="dev-over">перевес ${fmtE(gap)}</span>` : `<span class="dev-under">недобор ${fmtE(-gap)}</span>`;
+      : gap > 0 ? `<span class="dev-over">перевес ${cOne(gap)}</span>` : `<span class="dev-under">недобор ${cOne(-gap)}</span>`;
     const links = [
       ...(ctx?.movesBySrc?.[path] || []).map(mv => `<span class="meta"><span class="down">→ отдать ${fmt(mv.amount)} ${fesc(mv.cur)}</span> в «${fesc(mv.toName)}» <span class="rowbtn del" data-movedel="${mv.id}" title="убрать связку">✕</span></span>`),
       ...(ctx?.movesByDst?.[path] || []).map(mv => `<span class="meta"><span class="up">← добрать ${fmt(mv.amount)} ${fesc(mv.cur)}</span> из «${fesc(mv.fromName)}»</span>`),
@@ -596,8 +613,10 @@ function secPortfolio(d, s) {
         now: n.eur || 0, plan: n.planEur ?? 0, hasPlan: n.planEur != null,
       }));
     } else {
-      const field = monCut === 'types' ? 'asset_type' : 'region';
-      const none = monCut === 'types' ? 'без типа' : 'без региона';
+      // Валютный разрез: доля капитала в каждой валюте — такой же риск, как перекос
+      // по типам активов, и у него должна быть цель. У позиции валюта есть всегда.
+      const field = monCut === 'types' ? 'asset_type' : monCut === 'cur' ? 'currency' : 'region';
+      const none = monCut === 'types' ? 'без типа' : monCut === 'cur' ? '€' : 'без региона';
       const acc = {};
       const walk = ns => (ns || []).forEach(n => {
         const kids = n.children || [];
@@ -716,16 +735,19 @@ function secPortfolio(d, s) {
     return `<tr class="parthead${p.off ? ' partoff' : ''}"><td class="pname">${fesc(p.title)}
         <span class="meta">${fesc(p.hint)}${share}</span></td>
       <td></td><td></td>
-      <td class="r num now sep">${fmt(p.now)} €</td>
-      <td class="r num became">${net === 0 ? `<span class="quiet">${fmt(p.now)}</span>` : `<span class="${net > 0 ? 'up' : 'down'}">→ ${fmt(p.now + net)}</span>`}</td>
-      <td class="r num goal sep">${p.plan > 0 ? fmt(p.plan) + ' €' : '<span class="meta">цели нет</span>'}</td>
+      <td class="r num now sep" title="${cAlt(p.now)}">${cSum(p.now)}</td>
+      <td class="r num became">${net === 0 ? `<span class="quiet">${cOne(p.now)}</span>` : `<span class="${net > 0 ? 'up' : 'down'}">→ ${cOne(p.now + net)}</span>`}</td>
+      <td class="r num goal sep">${p.plan > 0 ? cOne(p.plan) : '<span class="meta">цели нет</span>'}</td>
       <td class="r num">${dev == null ? '' : Math.abs(dev) < 1 ? '<span class="up">✓ в цели</span>'
-        : `<span class="${dev > 0 ? 'dev-over' : 'dev-under'}">${dev > 0 ? '+' : '−'}${fmt(Math.abs(dev))} €</span>`}</td>
+        : `<span class="${dev > 0 ? 'dev-over' : 'dev-under'}">${dev > 0 ? '+' : '−'}${cOne(Math.abs(dev))}</span>`}</td>
       <td class="sep"></td><td></td></tr>`;
   };
   return `
   <div class="sec">Портфель · блоки → разделы → активы · всё правится кликом</div>
   <div class="viewtabs">
+    <span class="meta">итоги в</span>
+    ${FIN_CUR.map(([k, l]) => `<span class="pill btn ${finCur === k ? 'ok' : ''}" data-fincur="${k}"
+      title="в какой валюте показывать итоги; сами позиции остаются в своей">${l}</span>`).join('')}
     <span class="pill btn" id="pfoldAll" style="margin-left:auto">${portFold.size ? '▾ развернуть всё' : '▸ свернуть всё'}</span>
   </div>
   ${(() => {
@@ -737,9 +759,9 @@ function secPortfolio(d, s) {
     const gap = planTotal - rootTotal;
     return `<div class="capline">
       ${planTotal > 0
-        ? `<span>цель <b>${fmt(planTotal)} €</b></span>
+        ? `<span>цель <b>${cOne(planTotal)}</b></span>
            <span class="${Math.abs(gap) < 1 ? 'ok-dev' : gap > 0 ? 'dev-under' : 'dev-over'}" title="разница между размещённым и суммой целей">${
-             Math.abs(gap) < 1 ? '✓ сейчас = плану' : gap > 0 ? `до плана +${fmt(gap)} €` : `сверх плана ${fmt(-gap)} €`}</span>`
+             Math.abs(gap) < 1 ? '✓ сейчас = плану' : gap > 0 ? `до плана +${cOne(gap)}` : `сверх плана ${cOne(-gap)}`}</span>`
         : '<span>цели не заданы</span>'}
       ${spendTotal > 0 ? `<span class="capsp">на траты <b class="dev-over">${fmt(spendTotal)} €</b></span>
         <span>от активов останется <b>${fmt(actTotal - spendAct)} €</b></span>` : ''}
@@ -747,7 +769,7 @@ function secPortfolio(d, s) {
   })()}
   <div class="card">
     ${finIsMobile()
-      ? parts.map(p => `${split ? `<div class="sec partsec">${fesc(p.title)} · ${fmt(p.now)} €${p.plan > 0 ? ` · цель ${fmt(p.plan)} €` : ''}</div>` : ''}
+      ? parts.map(p => `${split ? `<div class="sec partsec">${fesc(p.title)} · ${cSum(p.now)}${p.plan > 0 ? ` · цель ${cOne(p.plan)}` : ''}</div>` : ''}
           <div class="pcards">${p.nodes.map(b => portCard(b, 0, partCtx(p))).join('') || '<div class="empty">пусто</div>'}</div>`).join('')
       : `<table class="fintable porttable">
       <tr><th>Название</th>
@@ -763,9 +785,8 @@ function secPortfolio(d, s) {
         || '<tr><td colspan="9"><div class="empty">пусто</div></td></tr>'}
       ${split ? `<tr class="partall"><td class="pname">ВСЕГО</td>
         <td></td><td></td>
-        <td class="r num now sep">${fmt(allTotal)} €
-          <span class="sub">${fmt(allTotal * (s.rate || d.rate || 1.08))} $</span></td><td></td>
-        <td class="r num goal sep">${planTotal + pasPlan + frozPlan - famPlan > 0 ? fmt(planTotal + pasPlan + frozPlan - famPlan) + ' €' : ''}</td>
+        <td class="r num now sep">${cSum(allTotal)}</td><td></td>
+        <td class="r num goal sep">${planTotal + pasPlan + frozPlan - famPlan > 0 ? cOne(planTotal + pasPlan + frozPlan - famPlan) : ''}</td>
         <td></td><td class="sep"></td><td></td></tr>` : ''}
     </table>`}
     ${tgt ? `<div class="task finadd" style="margin-top:6px"><input id="tgt_block" placeholder="новый блок целевого" style="flex:1">
@@ -809,7 +830,7 @@ function secPortfolio(d, s) {
           `<span class="pill btn${monSide === k ? ' ok' : ''}" data-monside="${k}">${t}</span>`).join('')}
       </span>` : ''}
       <span class="moncuts">
-        ${[['blocks', 'по блокам'], ['types', 'по типам'], ['regions', 'по регионам']].map(([k, t]) =>
+        ${[['blocks', 'по блокам'], ['types', 'по типам'], ['regions', 'по регионам'], ['cur', 'по валютам']].map(([k, t]) =>
           `<span class="pill btn${monCut === k ? ' ok' : ''}" data-moncut="${k}">${t}</span>`).join('')}
       </span>
       ${catOrder.length ? '<span class="pill btn" id="catOrderReset" title="вернуть сортировку по величине отклонения">↕ по отклонению</span>' : ''}
@@ -824,7 +845,7 @@ function secPortfolio(d, s) {
       ${catStack(catRows, monTotal, monPlanTotal)}
       <div class="barswrap"><div class="bars">
         <div class="bgrp"><span></span><span></span><span></span><i>сейчас</i><i>цель</i><i>отклонение</i></div>
-        <div class="bhead"><span></span><span>${monCut === 'blocks' ? 'блок' : monCut === 'types' ? 'тип актива' : 'регион'}</span><span>сейчас против цели</span>
+        <div class="bhead"><span></span><span>${monCut === 'blocks' ? 'блок' : monCut === 'types' ? 'тип актива' : monCut === 'cur' ? 'валюта' : 'регион'}</span><span>сейчас против цели</span>
           <span>€</span><span title="доля в сумме строк ниже, а не в капитале целиком">%</span>
           <span>€</span><span title="доля в сумме целей — как в полоске «цель»: по столбцу выходит 100%">%</span>
           <span>€</span><span title="перекос структуры: доля сейчас минус доля в целях, в пунктах">п.п.</span></div>
@@ -860,7 +881,7 @@ function secPortfolio(d, s) {
         <span class="rowbtn del" data-movedel="${x.id}" title="убрать трату">✕</span></span>
     </div>`).join('')}
     <div class="kv" style="border-top:1px solid var(--line);margin-top:6px;padding-top:6px">
-      <span class="meta">итого</span><b class="num dev-over">${fmt(rctx.spends.reduce((a, x) => a + x.eur, 0))} €</b></div>
+      <span class="meta">итого</span><b class="num dev-over">${cOne(rctx.spends.reduce((a, x) => a + x.eur, 0))}</b></div>
   </div>` : ''}
   ${tgt ? secSaveGoals(d.saveGoals) : ''}
   ${tgt ? secDigest(tree) : ''}
@@ -1847,12 +1868,17 @@ function renderFin() {
       <div class="bignum" style="font-size:16px">${accStr}</div>
       <div class="meta">${d.accounts.length} счетов</div></div>
     <div class="card"><div class="meta">КАПИТАЛ</div>
-      <div class="bignum">${`${fmtE(capBy.capital)} <span style="font-size:14px;color:var(--muted)">· ${fmt(capBy.capital * (s.rate || 1.08))} $</span>`}</div>
-      <div class="meta">${(capBy.outside > 0 || capBy.debts > 0) ? `вне капитала ${fmt(capBy.outside)} €${capBy.debts ? ` · долги −${fmt(capBy.debts)} €` : ''} · всего ${fmt(capBy.all)} €`
+      <div class="bignum">${cSum(capBy.capital)}</div>
+      <div class="meta">${(capBy.outside > 0 || capBy.debts > 0) ? `вне капитала ${cOne(capBy.outside)}${capBy.debts ? ` · долги −${cOne(capBy.debts)}` : ''} · всего ${cOne(capBy.all)}`
         : (s.growth ? `прирост: ${s.growth.abs >= 0 ? '+' : ''}${fmt(s.growth.abs)} € (${s.growth.pct.toFixed(1)}%)` : '')}</div></div>
     ${(() => {
       const tot = capBy.capital, pe = tot > 0 ? Math.round(capBy.eur / tot * 100) : 0;   // €-часть капитала; $-часть = остаток
-      return `<div class="card"><div class="meta">ПОЗИЦИИ · USD / EUR</div>
+      // Чувствительность к курсу: половина капитала в долларах — значит капитал в евро
+      // ходит вместе с EURUSD. Показываем в подсказке, чтобы не плодить строк.
+      const r = s.rate || d.rate || 1.08;
+      const atRate = x => capBy.eur + capBy.usd / x;
+      const sens = `при EURUSD ${r.toFixed(2)} капитал ${fmt(capBy.capital)} € · при ${(r * 1.1).toFixed(2)} — ${fmt(atRate(r * 1.1))} € · при ${(r * 0.9).toFixed(2)} — ${fmt(atRate(r * 0.9))} €`;
+      return `<div class="card" title="${sens}"><div class="meta">ПОЗИЦИИ · USD / EUR</div>
       <div class="bignum">${`${fmt(capBy.usd)} $ <span style="font-size:14px;color:var(--muted)">· ${fmt(capBy.eur)} €</span>`}</div>
       <div class="meta">${`$ ${tot > 0 ? 100 - pe : 0}% · € ${pe}% капитала`}</div></div>`;
     })()}
@@ -1930,6 +1956,12 @@ async function toggleFlag(data, field, what) {
 
 function bindFin() {
   const $ = id => document.getElementById(id);
+  document.querySelectorAll('[data-fincur]').forEach(el =>
+    el.addEventListener('click', () => {
+      finCur = el.dataset.fincur;
+      try { localStorage.finCur = finCur; } catch (e) { /* приватный режим */ }
+      renderFin();
+    }));
   document.querySelectorAll('[data-fsec]').forEach(el =>
     el.addEventListener('click', () => { finSection = el.dataset.fsec; renderFin(); }));
   document.querySelectorAll('[data-fe]').forEach(el =>

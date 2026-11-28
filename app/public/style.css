@@ -473,6 +473,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--green-di
 .betadd{opacity:.6;border-bottom-style:dotted}.task.bet:hover .betadd{opacity:1}   /* пустое поле — приглашение, а не выключенное */
 .betrule{margin:-4px 0 8px}
 /* Сводка ставок: три плитки — профит, высвобождение, риск */
+/* вторая валюта в сводках — приглушённой приставкой */
+.curalt{font-size:.82em;color:var(--muted);font-weight:400}
 .betgrid{grid-template-columns:repeat(auto-fit,minmax(210px,1fr));margin-bottom:10px}
 .betgrid .bignum{font-size:20px}
 .betper{font-size:13px;color:var(--muted)}
