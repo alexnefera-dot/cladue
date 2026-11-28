@@ -230,14 +230,21 @@ function portRows(it, depth, ctx) {
     // иначе строка «✓ в цели» над недобором внутри выглядела бы ошибкой счёта.
     const planDiff = it.closed
       ? (it.planKids != null && Math.abs((it.planKids || 0) - (planRow || 0)) >= 1
-        ? `<div class="meta" title="позиция закрыта, поэтому её цель — текущая сумма; цели внутри остались своими">внутри целей ${fmtE(it.planKids)}</div>` : '')
+        ? `<div class="meta" title="позиция закрыта, поэтому её цель — текущая сумма; цели внутри остались своими">внутри целей ${cOne(it.planKids)}</div>` : '')
       : it.planOwn != null && it.planKids != null && Math.abs(it.planOwn - it.planKids) >= 1
-        ? `<div class="meta" title="внутри заданы свои цели, поэтому здесь показана их сумма">своя ${fmtE(it.planOwn)}</div>` : '';
+        ? `<div class="meta" title="внутри заданы свои цели, поэтому здесь показана их сумма">своя ${cOne(it.planOwn)}</div>` : '';
     // Закрытую цель не правят ни суммой, ни долей: она равна «Сейчас» и идёт за ним
     const goalShown = it.closed
       ? `<span class="pinned" title="🔒 закрыто: цель равна текущей сумме и идёт за ней — у ⚡ пересчитывается с курсом">🔒 ${fmt(planSumShown)}</span>`
       : eurCell;
-    const planCell = `<td class="r num goal sep">${goalShown} <span class="meta">${fesc(editable ? cur : '€')}</span><span class="sub">${pctCell}</span>${planDiff}</td>`;
+    // У листа цель в его собственной валюте (её и вписывают), у блока и раздела — сводная:
+    // там раньше стояло жёсткое «€», и переключатель валюты эту колонку не трогал.
+    const aggGoal = planRow == null ? '—' : it.closed
+      ? `<span class="pinned" title="🔒 закрыто: цель равна текущей сумме и идёт за ней">🔒 ${cOne(planRow)}</span>`
+      : cOne(planRow);
+    const planCell = `<td class="r num goal sep">${editable
+        ? `${goalShown} <span class="meta">${fesc(cur)}</span>`
+        : aggGoal}<span class="sub">${pctCell}</span>${planDiff}</td>`;
     // Отклонение = «Стало» − «Цель»: положительное — перевес, отрицательное — недобор
     const becameEur = (it.eur || 0) + net;
     const dev = planRow != null ? becameEur - planRow : null;   // цель 0 — тоже цель: «здесь не хочу ничего»
@@ -245,7 +252,8 @@ function portRows(it, depth, ctx) {
     const devCur = editable && cur === '$' ? dev * rateRow : dev;   // dev считается в €
     const devCell = `<td class="r num">${dev == null ? '' : Math.abs(dev) < 1
       ? '<span class="up">✓ в цели</span>'
-      : `<span class="${dev > 0 ? 'dev-over' : 'dev-under'}">${dev > 0 ? '+' : '−'}${fmt(Math.abs(devCur))} ${fesc(editable ? cur : '€')}<span class="meta devpp" title="на столько пунктов доля ${scopePart} расходится с целевой">${devPP > 0 ? '+' : '−'}${Math.abs(devPP).toFixed(1)} п.п.</span></span>`}</td>`;
+      : `<span class="${dev > 0 ? 'dev-over' : 'dev-under'}">${dev > 0 ? '+' : '−'}${
+          editable ? `${fmt(Math.abs(devCur))} ${fesc(cur)}` : cOne(Math.abs(dev))}<span class="meta devpp" title="на столько пунктов доля ${scopePart} расходится с целевой">${devPP > 0 ? '+' : '−'}${Math.abs(devPP).toFixed(1)} п.п.</span></span>`}</td>`;
     const links = [
       ...(ctx?.movesBySrc?.[path] || []).map(mv => `<div class="meta"><span class="down">${mv.spend ? '↯ потратить' : '→ отдать'} ${fmt(mv.amount)} ${fesc(mv.cur)}</span>${mv.toName ? ` ${mv.spend ? 'на' : 'в'} «${fesc(mv.toName)}»` : mv.spend ? ' <span class="muted">без подписи</span>' : ''} <span class="rowbtn del" data-movedel="${mv.id}" title="убрать">✕</span></div>`),
       ...(ctx?.movesByDst?.[path] || []).map(mv => `<div class="meta"><span class="up">← добрать ${fmt(mv.amount)} ${fesc(mv.cur)}</span> из «${fesc(mv.fromName)}»</div>`),
@@ -402,7 +410,9 @@ function portCard(it, depth, ctx) {
     const pctBox = (it.children || []).some(c => c.planEur != null)
       ? `<span title="цель складывается из вложенных">${planPct != null ? planPct.toFixed(1) : '—'}%</span>`
       : `<span class="ed${it.planPin === 'pct' ? ' pinned' : ''}" data-fgoalpct="${it.id}:${(ctx?.planWithout?.(it.id) ?? 0).toFixed(2)}:${capT.toFixed(2)}:${ctx?.rate || 1.08}:${cur}" title="доля в сумме целей ${scopePart} — ${fmt(ctx?.planTotal || 0)} € (клик — вписать)">${planPct != null ? planPct.toFixed(1) : '—'}%</span>`;
-    const planStr = `<span class="meta">цель: ${pctBox} / <span class="ed${it.planPin === 'eur' ? ' pinned' : ''}" data-fe="tgt:${it.id}:target_value:num" title="цель суммой (клик закрепит её)">${pEur != null ? fmt(pEur) : '—'}</span> ${fesc(cur)}</span>`;
+    const planStr = editable
+      ? `<span class="meta">цель: ${pctBox} / <span class="ed${it.planPin === 'eur' ? ' pinned' : ''}" data-fe="tgt:${it.id}:target_value:num" title="цель суммой (клик закрепит её)">${pEur != null ? fmt(pEur) : '—'}</span> ${fesc(cur)}</span>`
+      : `<span class="meta">цель: ${pctBox} / ${pEur != null ? cOne(pEur) : '—'}</span>`;
     const gapStr = gap == null ? '' : Math.abs(gap) < 1 ? '<span class="up">✓ в цели</span>'
       : gap > 0 ? `<span class="dev-over">перевес ${cOne(gap)}</span>` : `<span class="dev-under">недобор ${cOne(-gap)}</span>`;
     const links = [

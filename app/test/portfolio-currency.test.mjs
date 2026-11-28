@@ -112,3 +112,29 @@ test('у позиции без валюты разрез считает евро
   const cut = txt(ctx.secPortfolio(d, d.summary));
   assert.match(cut, /€[\s\S]*?5 000/, 'позиция без валюты выпала из разреза');
 });
+
+// «Цель» и «Отклонение» у блоков и разделов — такие же сводные числа, как «Сейчас»:
+// в них стояло жёсткое «€», и переключатель их не трогал.
+test('цель блока и отклонение переключаются вместе с остальными итогами', () => {
+  const d = { ...DATA, targetPortfolio: DATA.targetPortfolio.map(b => b.id === 1
+    ? { ...b, children: [leaf(11, 'Кэш', { eur: 10000, target_value: 12000 })] } : b) };
+  // берём ровно строку блока: в строке дочерней позиции «12 000 €» стоит законно
+  const blockRow = (html, pid) => txt((html.match(new RegExp(`<tr[^>]*data-pid="${pid}"[\\s\\S]*?</tr>`)) || [''])[0]);
+  const eur = blockRow(loadFin('eur').ctx.secPortfolio(d, d.summary), 1);
+  assert.match(eur, /12 000 €/, 'в евро цель блока показана неверно');
+
+  const usd = blockRow(loadFin('usd').ctx.secPortfolio(d, d.summary), 1);
+  assert.match(usd, /14 400 \$/, 'цель блока не пересчиталась в доллары');
+  assert.ok(!usd.includes('12 000 €'), 'в строке блока осталась евровая цель');
+  // отклонение блока: 10 000 сейчас против 12 000 цели = −2 000 € = −2 400 $
+  assert.match(usd, /2 400 \$/, 'отклонение блока осталось в евро');
+});
+
+test('цель самой позиции остаётся в её валюте при любом режиме', () => {
+  const d = { ...DATA, targetPortfolio: DATA.targetPortfolio.map(b => b.id === 2
+    ? { ...b, children: [leaf(21, 'ETF', { eur: 10000, currency: '$', value: 12000, target_value: 15000 })] } : b) };
+  for (const mode of ['eur', 'usd', 'both']) {
+    const html = txt(loadFin(mode).ctx.secPortfolio(d, d.summary));
+    assert.match(html, /ETF[\s\S]*?15 000 \$/, `в режиме «${mode}» цель долларовой позиции пересчитали`);
+  }
+});
