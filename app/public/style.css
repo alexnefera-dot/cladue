@@ -475,6 +475,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--green-di
 /* Сводка ставок: три плитки — профит, высвобождение, риск */
 /* вторая валюта в сводках — приглушённой приставкой */
 .curalt{font-size:.82em;color:var(--muted);font-weight:400}
+.shall{opacity:.7}   /* третья доля — от всего портфеля: самая дальняя рамка, тише остальных */
 .betgrid{grid-template-columns:repeat(auto-fit,minmax(210px,1fr));margin-bottom:10px}
 .betgrid .bignum{font-size:20px}
 .betper{font-size:13px;color:var(--muted)}

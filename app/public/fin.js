@@ -179,11 +179,16 @@ function portRows(it, depth, ctx) {
     const ownFrame = (base, whole) => base > 0 && Math.abs(base - (whole || 0)) >= 0.5;
     const sharePart = ctx?.total > 0 && it.eur > 0 ? it.eur / ctx.total * 100 : null;
     const shareIn = depth > 0 && ownFrame(ctx?.parentEur, ctx?.total) && it.eur > 0 ? it.eur / ctx.parentEur * 100 : null;
+    // Третья рамка — весь портфель: то же число, что в строке «ВСЕГО». Показываем, только
+    // когда часть не равна всему, иначе это повтор доли части.
+    const shareAll = ownFrame(ctx?.total, ctx?.allTotal) && it.eur > 0 ? it.eur / ctx.allTotal * 100 : null;
     const scopeIn = `в «${fesc(ctx?.parentName || '')}»`;
     const scopePart = ctx?.partTitle ? `в части «${fesc(ctx.partTitle)}»` : 'в портфеле';
     const shareSub = sharePart == null ? '' :
-      `<span class="sub" title="доля ${shareIn != null ? `${scopeIn} — ${fmt(ctx.parentEur)} € / доля ` : ''}${scopePart} — ${fmt(ctx.total)} €">${
-        shareIn != null ? shareIn.toFixed(1) + '% / ' : ''}${sharePart.toFixed(1)}%</span>`;
+      `<span class="sub" title="доля ${shareIn != null ? `${scopeIn} — ${fmt(ctx.parentEur)} € / доля ` : ''}${scopePart} — ${fmt(ctx.total)} €${
+        shareAll != null ? ` / доля во всём портфеле — ${fmt(ctx.allTotal)} €` : ''}">${
+        shareIn != null ? shareIn.toFixed(1) + '% / ' : ''}${sharePart.toFixed(1)}%${
+        shareAll != null ? ` / <span class="shall">${shareAll.toFixed(1)}%</span>` : ''}</span>`;
     // У ⚡-позиции валюта тоже своя: курс тикера приходит в долларах, но держать позицию
     // можно в евро (золото в Европе покупают за него) — тогда автоцена идёт через EURUSD.
     const nowCell = it.auto
@@ -394,6 +399,8 @@ function portCard(it, depth, ctx) {
     const scopePart = ctx?.partTitle ? `в части «${fesc(ctx.partTitle)}»` : 'в портфеле';
     const nowIn = depth > 0 && ctx?.parentEur > 0 && it.eur > 0 ? it.eur / ctx.parentEur * 100 : null;
     const nowPart = ctx?.total > 0 && it.eur > 0 ? it.eur / ctx.total * 100 : null;
+    const nowAll = ctx?.allTotal > 0 && Math.abs(ctx.allTotal - (ctx.total || 0)) >= 0.5 && it.eur > 0
+      ? it.eur / ctx.allTotal * 100 : null;
     const planIn = depth > 0 && ctx?.parentTarget > 0 && Math.abs(ctx.parentTarget - (ctx.planTotal || 0)) >= 0.5
       && it.planEur > 0 ? it.planEur / ctx.parentTarget * 100 : null;
     const planPct = ctx?.planTotal > 0 && it.planEur > 0 ? it.planEur / ctx.planTotal * 100 : null;
@@ -419,8 +426,8 @@ function portCard(it, depth, ctx) {
       ...(ctx?.movesBySrc?.[path] || []).map(mv => `<span class="meta"><span class="down">→ отдать ${fmt(mv.amount)} ${fesc(mv.cur)}</span> в «${fesc(mv.toName)}» <span class="rowbtn del" data-movedel="${mv.id}" title="убрать связку">✕</span></span>`),
       ...(ctx?.movesByDst?.[path] || []).map(mv => `<span class="meta"><span class="up">← добрать ${fmt(mv.amount)} ${fesc(mv.cur)}</span> из «${fesc(mv.fromName)}»</span>`),
     ].join(' ');
-    const shareStr = (nowPart == null ? '' : `<span class="meta" title="доля суммы ${nowIn != null ? scopeIn + ' / доля ' : ''}${scopePart}">доля ${
-        nowIn != null ? `<b>${nowIn.toFixed(1)}%</b> / ` : ''}${nowPart.toFixed(1)}%</span>`)
+    const shareStr = (nowPart == null ? '' : `<span class="meta" title="доля суммы ${nowIn != null ? scopeIn + ' / доля ' : ''}${scopePart}${nowAll != null ? ' / доля во всём портфеле' : ''}">доля ${
+        nowIn != null ? `<b>${nowIn.toFixed(1)}%</b> / ` : ''}${nowPart.toFixed(1)}%${nowAll != null ? ` / ${nowAll.toFixed(1)}%` : ''}</span>`)
       // долю цели в части показывает сама строка «цель:» ниже — здесь только рамка раздела
       + (planIn == null ? '' : `<span class="meta" title="доля цели в цели ${scopeIn} — ${fmt(ctx.parentTarget)} €">в цели ${scopeIn} <b>${planIn.toFixed(1)}%</b></span>`);
     meta = `${becameStr} ${planStr} ${gapStr}${links ? '<br>' + links : ''} ${shareStr}`;
@@ -733,6 +740,7 @@ function secPortfolio(d, s) {
   // Рамка самого верхнего уровня — часть портфеля: доли блоков считаются от неё,
   // и её имя подставляется в подсказки, чтобы «процент от чего» читался со строки.
   const partCtx = p => ({ ...rctx, total: p.now, planTotal: p.plan, parentEur: p.now, partTitle: p.title,
+    allTotal,
     planWithout: id => planWithout(p.nodes, id) });
   // Шапка части — та же сетка колонок, что у строк: суммы стоят под своими заголовками
   const partHead = p => {
@@ -785,7 +793,7 @@ function secPortfolio(d, s) {
       <tr><th>Название</th>
         <th class="r" style="width:96px" title="цена покупки в валюте позиции">Покупка</th>
         <th class="r" style="width:66px">Прирост</th>
-        <th class="r sep" style="width:116px" title="сколько размещено; под суммой доли — внутри своего раздела / внутри своей части портфеля">Сейчас <span class="meta">% разд. / части</span></th>
+        <th class="r sep" style="width:116px" title="сколько размещено; под суммой доли — внутри своего раздела / внутри своей части / во всём портфеле">Сейчас <span class="meta">% разд. / части / всего</span></th>
         <th class="r" style="width:104px" title="сейчас плюс запланированные переносы; без них равно «Сейчас»">Станет</th>
         <th class="r sep" style="width:126px" title="сумма или доля — заполненное закреплено, второе выводится; доли в тех же рамках: внутри своего раздела / внутри своей части">Цель <span class="meta">% разд. / части</span></th>
         <th class="r" style="width:118px" title="станет − цель">Отклонение</th>
