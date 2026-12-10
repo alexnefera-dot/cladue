@@ -145,7 +145,7 @@ test('над таблицей — тонкая строка: расхожден�
   const line = capLine(html);
   assert.ok(line, 'строки над таблицей нет');
   assert.ok(!html.includes('ОБЩИЙ КАПИТАЛ') && !html.includes('capsum'), 'плашка капитала осталась');
-  assert.ok(line.includes('цель 300 €') && line.includes('✓ сейчас = плану'),
+  assert.ok(line.includes('цель капитала 300 €') && line.includes('✓ сейчас = плану'),
     'цель капитала — только инвестиции, пользовательские активы в неё не входят');
 });
 
@@ -174,9 +174,10 @@ test('пять частей: капитал — инвестиции и резе
   for (const i of [2, 3, 4]) {
     assert.ok(heads[i].includes('partoff'), 'вещи, заморозка и долги должны быть отбиты от капитала');
     assert.ok(!heads[i].includes('% капитала'), 'у частей вне капитала не должно быть его доли');
+    assert.ok(heads[i].includes('% всего'), 'у части вне капитала должна быть доля всего портфеля');
   }
   assert.ok(heads[3].includes('ЗАМОРОЖЕННЫЕ АКТИВЫ') && heads[4].includes('ОБЯЗАТЕЛЬСТВА'), 'части не на своих местах');
-  assert.ok(capLine(html).includes('цель 350 €'), 'цель капитала: 300 инвестиций + 50 резерва');
+  assert.ok(capLine(html).includes('цель капитала 350 €'), 'цель капитала: 300 инвестиций + 50 резерва');
   const all = (html.match(/<tr class="partall">[\s\S]*?<\/tr>/) || [''])[0];
   assert.ok(all.includes('600 €'), 'сводка всего: 350 + 100 + 400 − 250');
   assert.ok(all.includes('648 $'), 'в сводке нет доллара по курсу 1.08');
