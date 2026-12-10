@@ -562,7 +562,11 @@ function secPortfolio(d, s) {
   // Капитал — только то, что работает или держится про запас: инвестиции и резерв.
   // Вещи, заморозка и долги фиксируются внизу таблицы и в капитал не идут.
   const rootTotal = tgt ? actTotal + safeTotal : s.portfolioTotal;
-  const allTotal = rootTotal + pasTotal + frozTotal - famTotal;   // долги вычитаются: это не актив
+  // «Весь объём» — всё, чем владеешь: капитал, вещи и заморозка. Обязательства сюда
+  // не входят и не вычитаются: они живут отдельной строкой и ни в один итог не лезут.
+  // Чистыми (за вычетом долгов) показываем справкой под итогом, чтобы цифра не пропала.
+  const allTotal = rootTotal + pasTotal + frozTotal;
+  const netTotal = allTotal - famTotal;
   // Цель узла задаётся долей ИЛИ суммой: закреплено то поле, что заполнено, второе выводится.
   // Если своей цели нет — берём сумму вложенных. Бэкенд (calcNode) для узлов с детьми всегда
   // отдаёт сумму и собственное target_value игнорирует, поэтому считаем здесь.
@@ -727,7 +731,7 @@ function secPortfolio(d, s) {
       .filter(p => p.nodes.length)
     : [{ key: 'act', title: '', hint: '', nodes: acts, now: actTotal, plan: actPlan }];
   const partNet = ns => ns.reduce((a, n) => a + (rctx.netByPath?.['/' + (n.name || '').trim().toLowerCase()] || 0), 0);
-  const allNet = partNet(tree);   // переносы по всему портфелю — для строки «ВСЕГО»
+  const allNet = partNet(tree.filter(n => sideOf(n) !== 'debt'));   // переносы по объёму, без обязательств
   const capParts = [acts.length, safes.length].filter(Boolean).length;   // из чего сложен капитал
   // Сколько цели наберётся в части без этого узла. Нужно, чтобы вписанная доля в целевой
   // структуре вышла точной: x / (x + остальные) = p ⇒ x = остальные × p/(1−p).
@@ -741,7 +745,7 @@ function secPortfolio(d, s) {
   // Рамка самого верхнего уровня — часть портфеля: доли блоков считаются от неё,
   // и её имя подставляется в подсказки, чтобы «процент от чего» читался со строки.
   const partCtx = p => ({ ...rctx, total: p.now, planTotal: p.plan, parentEur: p.now, partTitle: p.title,
-    allTotal,
+    allTotal: p.key === 'debt' ? 0 : allTotal,   // обязательства не входят в объём — доли «всего» у них нет
     planWithout: id => planWithout(p.nodes, id) });
   // Шапка части — та же сетка колонок, что у строк: суммы стоят под своими заголовками
   const partHead = p => {
@@ -750,15 +754,11 @@ function secPortfolio(d, s) {
     // Доля части — под её суммой, как доли у строк: читается вместе с числом, а не
     // в подписи имени. У частей капитала — доля капитала, у остальных — доля всего
     // портфеля: доля капитала для вещей и долгов смысла не имеет.
-    // Доля капитала осмысленна, только когда капитал из двух частей: при одной там всегда
-    // 100% — число ни о чём. Тогда (и у частей вне капитала) показываем долю всего портфеля.
-    const ofCap = !p.off && capParts > 1 && rootTotal > 0;
-    const base = ofCap ? rootTotal : allTotal;
-    const share = base > 0 && Math.abs(base - p.now) >= 0.5
-      ? `<span class="sub" title="${ofCap
-          ? `доля в капитале (инвестиции + резерв) — ${fmt(rootTotal)} €`
-          : `доля во всём портфеле — ${fmt(allTotal)} €`}">${
-          (p.now / base * 100).toFixed(1)}% ${ofCap ? 'капитала' : 'всего'}</span>` : '';
+    // Знаменатель у всех частей один — весь объём: так доли складываются в 100% и их
+    // можно сравнивать между собой. У обязательств доли нет: они не входят в объём.
+    const share = p.key !== 'debt' && allTotal > 0 && Math.abs(allTotal - p.now) >= 0.5
+      ? `<span class="sub" title="доля во всём объёме (капитал + вещи + заморозка) — ${fmt(allTotal)} €">${
+          (p.now / allTotal * 100).toFixed(1)}% всего</span>` : '';
     return `<tr class="parthead${p.off ? ' partoff' : ''}"><td class="pname">${fesc(p.title)}
         <span class="meta">${fesc(p.hint)}</span></td>
       <td></td><td></td>
@@ -814,15 +814,17 @@ function secPortfolio(d, s) {
         // Итог по всем частям. Раньше строка показывала два числа без объяснения, и было
         // непонятно, что в них сложено — особенно в цели, где к капиталу прибавлены вещи
         // с заморозкой и вычтены долги. Теперь это написано прямо.
-        const allPlan = planTotal + pasPlan + frozPlan - famPlan;
-        const partsNow = parts.map(x => `${x.title.toLowerCase()} ${fmt(x.now)}`).join(' · ');
+        const allPlan = planTotal + pasPlan + frozPlan;
+        const partsNow = parts.filter(x => x.key !== 'debt')
+          .map(x => `${x.title.toLowerCase()} ${fmt(x.now)}`).join(' + ');
         return `<tr class="partall"><td class="pname">ВСЕГО
-            <span class="meta" title="${fesc(partsNow)}">капитал + пользовательские + замороженные − долги</span></td>
+            <span class="meta" title="${fesc(partsNow)}">капитал + пользовательские + замороженные${
+              famTotal > 0 ? ` · обязательства ${fmt(famTotal)} € сюда не входят, чистыми ${fmt(netTotal)} €` : ''}</span></td>
           <td></td><td></td>
           <td class="r num now sep" title="${cAlt(allTotal)}">${cSum(allTotal)}</td>
           <td class="r num became">${allNet === 0 ? `<span class="quiet">${cOne(allTotal)}</span>`
             : `<span class="${allNet > 0 ? 'up' : 'down'}">→ ${cOne(allTotal + allNet)}</span>`}</td>
-          <td class="r num goal sep" title="цели всех частей по той же формуле: долги вычтены">${
+          <td class="r num goal sep" title="сумма целей всех частей, кроме обязательств">${
             allPlan > 0 ? cOne(allPlan) : ''}</td>
           <td></td><td class="sep"></td><td></td></tr>`;
       })() : ''}
@@ -1182,7 +1184,8 @@ function capitalSplit(tree, rate) {
   const sum = (ns, k) => ns.reduce((a, n) => a + (n[k] || 0), 0);
   const inCap = pick(SIDE_CAP);
   const capital = sum(inCap, 'eur'), outside = sum(pick(SIDE_OUT), 'eur'), debts = sum(pick(['debt']), 'eur');
-  return { capital, outside, debts, all: capital + outside - debts,
+  // all — весь объём без обязательств: они показываются отдельно и ни в один итог не входят
+  return { capital, outside, debts, all: capital + outside, net: capital + outside - debts,
     usd: sum(inCap, 'usdPart'), eur: sum(inCap, 'eurPart') };
 }
 
@@ -1907,7 +1910,7 @@ function renderFin() {
       <div class="meta">${d.accounts.length} счетов</div></div>
     <div class="card"><div class="meta">КАПИТАЛ</div>
       <div class="bignum">${cSum(capBy.capital)}</div>
-      <div class="meta">${(capBy.outside > 0 || capBy.debts > 0) ? `вне капитала ${cOne(capBy.outside)}${capBy.debts ? ` · долги −${cOne(capBy.debts)}` : ''} · всего ${cOne(capBy.all)}`
+      <div class="meta">${(capBy.outside > 0 || capBy.debts > 0) ? `вне капитала ${cOne(capBy.outside)} · всего ${cOne(capBy.all)}${capBy.debts ? ` · обязательства ${cOne(capBy.debts)}, чистыми ${cOne(capBy.net)}` : ''}`
         : (s.growth ? `прирост: ${s.growth.abs >= 0 ? '+' : ''}${fmt(s.growth.abs)} € (${s.growth.pct.toFixed(1)}%)` : '')}</div></div>
     ${(() => {
       const tot = capBy.capital, pe = tot > 0 ? Math.round(capBy.eur / tot * 100) : 0;   // €-часть капитала; $-часть = остаток

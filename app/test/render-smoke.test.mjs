@@ -170,17 +170,24 @@ test('пять частей: капитал — инвестиции и резе
   const html = loadFin().secPortfolio(five, five.summary).replace(/\u00a0/g, ' ');
   const heads = [...html.matchAll(/<tr class="parthead[^"]*">[\s\S]*?<\/tr>/g)].map(m => m[0]);
   assert.equal(heads.length, 5, 'частей должно быть пять');
-  assert.ok(heads[1].includes('РЕЗЕРВ') && heads[1].includes('% капитала'), 'резерв — часть капитала');
+  assert.ok(heads[1].includes('РЕЗЕРВ'), 'резерв — часть капитала');
+  // знаменатель у всех один: весь объём без обязательств (300 + 50 + 100 + 400 = 850)
+  for (const i of [0, 1, 2, 3]) {
+    assert.ok(heads[i].includes('% всего'), 'у части нет доли всего объёма');
+    assert.ok(!heads[i].includes('% капитала'), 'доля считается от капитала, а не от всего объёма');
+  }
+  assert.ok(heads[0].includes('35.3% всего'), 'инвестиции — 300 из 850');
+  assert.ok(heads[3].includes('47.1% всего'), 'заморозка — 400 из 850');
+  assert.ok(!heads[4].includes('%'), 'у обязательств доли быть не должно: они не входят в объём');
   for (const i of [2, 3, 4]) {
     assert.ok(heads[i].includes('partoff'), 'вещи, заморозка и долги должны быть отбиты от капитала');
-    assert.ok(!heads[i].includes('% капитала'), 'у частей вне капитала не должно быть его доли');
-    assert.ok(heads[i].includes('% всего'), 'у части вне капитала должна быть доля всего портфеля');
   }
   assert.ok(heads[3].includes('ЗАМОРОЖЕННЫЕ АКТИВЫ') && heads[4].includes('ОБЯЗАТЕЛЬСТВА'), 'части не на своих местах');
   assert.ok(capLine(html).includes('цель капитала 350 €'), 'цель капитала: 300 инвестиций + 50 резерва');
   const all = (html.match(/<tr class="partall">[\s\S]*?<\/tr>/) || [''])[0];
-  assert.ok(all.includes('600 €'), 'сводка всего: 350 + 100 + 400 − 250');
-  assert.ok(all.includes('648 $'), 'в сводке нет доллара по курсу 1.08');
+  assert.ok(all.includes('850 €'), 'весь объём: 350 капитала + 100 вещей + 400 заморозки, долги не в счёт');
+  assert.ok(all.includes('чистыми 600 €'), 'чистая сумма за вычетом долгов должна остаться справкой');
+  assert.ok(all.includes('918 $'), 'в сводке нет доллара по курсу 1.08: 850 € × 1,08');
   assert.ok(!all.includes('капитал 350'), 'расшифровка повторяет таблицу — её быть не должно');
   assert.ok(html.includes('data-fside="25:frozen"') && html.includes('data-fside="30:debt"'), 'переключателей частей нет');
 });
@@ -320,8 +327,10 @@ test('шапка: в капитале нет заморозки и семейн�
   const big = (html.match(/КАПИТАЛ<\/div>\s*<div class="bignum">([\s\S]*?)<\/div>/) || [])[1] || '';
   assert.ok(big.includes('300 €'), 'капитал — только инвестиции и резерв');
   assert.ok(!big.includes('1 050'), 'в крупном числе шапки сумма со всем подряд');
-  assert.ok(html.includes('вне капитала 500 €') && html.includes('долги −250 €') && html.includes('всего 550 €'),
-    'не видно, что стоит вне капитала, сколько долгов и сколько всего');
+  assert.ok(html.includes('вне капитала 500 €') && html.includes('всего 800 €'),
+    'не видно, что стоит вне капитала и сколько всего объёма');
+  assert.ok(html.includes('обязательства 250 €, чистыми 550 €'),
+    'обязательства должны стоять отдельно от объёма, со справкой «чистыми»');
   assert.ok(html.includes('108 $'), 'валютный разрез должен считаться по капиталу');
 });
 
