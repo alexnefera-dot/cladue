@@ -732,6 +732,7 @@ function secPortfolio(d, s) {
     : [{ key: 'act', title: '', hint: '', nodes: acts, now: actTotal, plan: actPlan }];
   const partNet = ns => ns.reduce((a, n) => a + (rctx.netByPath?.['/' + (n.name || '').trim().toLowerCase()] || 0), 0);
   const allNet = partNet(tree.filter(n => sideOf(n) !== 'debt'));   // переносы по объёму, без обязательств
+  const allPlan = planTotal + pasPlan + frozPlan;   // цель по всему объёму: без обязательств, как и сумма
   const capParts = [acts.length, safes.length].filter(Boolean).length;   // из чего сложен капитал
   // Сколько цели наберётся в части без этого узла. Нужно, чтобы вписанная доля в целевой
   // структуре вышла точной: x / (x + остальные) = p ⇒ x = остальные × p/(1−p).
@@ -759,12 +760,18 @@ function secPortfolio(d, s) {
     const share = p.key !== 'debt' && allTotal > 0 && Math.abs(allTotal - p.now) >= 0.5
       ? `<span class="sub" title="доля во всём объёме (капитал + вещи + заморозка) — ${fmt(allTotal)} €">${
           (p.now / allTotal * 100).toFixed(1)}% всего</span>` : '';
+    // Та же доля в колонке цели: какую часть всей цели занимает эта. Читается вместе
+    // с долей «сейчас» — видно, куда перекос: в том, что есть, или в том, что планируешь.
+    const planShare = p.key !== 'debt' && p.plan > 0 && allPlan > 0 && Math.abs(allPlan - p.plan) >= 0.5
+      ? `<span class="sub" title="доля в общей цели — ${fmt(allPlan)} €">${
+          (p.plan / allPlan * 100).toFixed(1)}% цели</span>` : '';
     return `<tr class="parthead${p.off ? ' partoff' : ''}"><td class="pname">${fesc(p.title)}
         <span class="meta">${fesc(p.hint)}</span></td>
       <td></td><td></td>
       <td class="r num now sep" title="${cAlt(p.now)}">${cSum(p.now)}${share}</td>
       <td class="r num became">${net === 0 ? `<span class="quiet">${cOne(p.now)}</span>` : `<span class="${net > 0 ? 'up' : 'down'}">→ ${cOne(p.now + net)}</span>`}</td>
-      <td class="r num goal sep">${p.plan > 0 ? cOne(p.plan) : '<span class="meta">цели нет</span>'}</td>
+      <td class="r num goal sep">${p.plan > 0 ? cOne(p.plan) : '<span class="meta">цели нет</span>'}${
+        planShare}</td>
       <td class="r num">${dev == null ? '' : Math.abs(dev) < 1 ? '<span class="up">✓ в цели</span>'
         : `<span class="${dev > 0 ? 'dev-over' : 'dev-under'}">${dev > 0 ? '+' : '−'}${cOne(Math.abs(dev))}</span>`}</td>
       <td class="sep"></td><td></td></tr>`;
@@ -814,7 +821,6 @@ function secPortfolio(d, s) {
         // Итог по всем частям. Раньше строка показывала два числа без объяснения, и было
         // непонятно, что в них сложено — особенно в цели, где к капиталу прибавлены вещи
         // с заморозкой и вычтены долги. Теперь это написано прямо.
-        const allPlan = planTotal + pasPlan + frozPlan;
         const partsNow = parts.filter(x => x.key !== 'debt')
           .map(x => `${x.title.toLowerCase()} ${fmt(x.now)}`).join(' + ');
         return `<tr class="partall"><td class="pname">ВСЕГО
