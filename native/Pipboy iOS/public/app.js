@@ -904,8 +904,24 @@ window.showScreen = function (scr) {
   insp.style.display = (!locked && scr === 'list') ? 'block' : 'none';
   insp.classList.remove('open');   // телефон: оверлей закрывается при смене экрана
   refreshLockBadges();
-  if (!locked && SCREENS[scr] && window[SCREENS[scr]]) window[SCREENS[scr]]();
+  if (!locked && SCREENS[scr] && window[SCREENS[scr]]) {
+    // Данные экрана грузятся асинхронно, а на месте пока лежит прошлая отрисовка.
+    // Тонкая полоса сверху показывает, что идёт загрузка, а не «ничего не произошло».
+    const p = window[SCREENS[scr]]();
+    if (p && typeof p.finally === 'function') { busy(true); p.finally(() => busy(false)); }
+  }
 };
+
+// Полоса загрузки: один элемент на всё приложение, появляется только если ждать дольше мига
+let busyTimer = null;
+function busy(on) {
+  const bar = document.getElementById('busybar') || (() => {
+    const b = document.createElement('div'); b.id = 'busybar'; document.body.appendChild(b); return b;
+  })();
+  clearTimeout(busyTimer);
+  if (on) busyTimer = setTimeout(() => bar.classList.add('on'), 140);
+  else bar.classList.remove('on');
+}
 
 // Автосинхрон применился: МЯГКО обновить текущий экран (перезагрузить его данные),
 // НЕ перезагружая страницу и не сбрасывая навигацию на «Сегодня». Пропускаем, если
