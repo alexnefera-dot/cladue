@@ -1,0 +1,66 @@
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { makeWindow } from './helpers/browser.mjs';
+
+// Прогон всех экранов на живых данных. Поднимаем сервер с демо-базой в памяти и
+// отрисовываем каждый раздел — в десктопной ширине и в телефонной. Падение любого
+// шаблона роняет тест: именно так нашлась телефонная «Сегодня», которая обрывалась
+// на первой же задаче со сроком «сегодня» и жила так четыре месяца.
+
+const PORT = 7900 + (process.pid % 90);
+const BASE = `http://127.0.0.1:${PORT}`;
+const SERVER = fileURLToPath(new URL('../server.js', import.meta.url));
+
+let srv;
+before(async () => {
+  srv = spawn(process.execPath, [SERVER], {
+    env: { ...process.env, PORT: String(PORT), PIPBOY_DB: ':memory:' },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  const until = Date.now() + 20000;
+  for (;;) {
+    try { if ((await fetch(BASE + '/api/today')).ok) return; } catch { /* ещё не поднялся */ }
+    if (Date.now() > until) throw new Error('сервер не поднялся за 20 с');
+    await new Promise(r => setTimeout(r, 150));
+  }
+});
+after(() => srv?.kill());
+
+// экран → загрузчик (как в SCREENS внутри app.js) и ожидаемый кусок разметки
+const SCREENS = [
+  ['today', 'loadToday', 'Сегодня'],
+  ['spheres', 'loadSpheres', 'Сферы жизни'],
+  ['fin', 'loadFin', 'ratesbar'],
+  ['cal', 'loadCal', 'calhead'],
+  ['track', 'loadTrack', 'Трекинг'],
+  ['psy', 'loadPsy', 'Психология'],
+  ['notes', 'loadNotes', 'notes-wrap'],
+  ['people', 'loadPeople', 'Люди'],
+  ['routines', 'loadRoutines', 'Рутины'],
+  ['settings', 'loadSettings', 'Настройки'],
+];
+
+for (const mobile of [false, true]) {
+  const where = mobile ? 'телефон' : 'десктоп';
+  test(`${where}: все разделы отрисовываются на живых данных`, async () => {
+    const win = makeWindow({ base: BASE, mobile });
+    for (const [id, loader, must] of SCREENS) {
+      assert.equal(typeof win[loader], 'function', `нет загрузчика ${loader}`);
+      await win[loader]();                                  // падение шаблона → падение теста
+      const html = win.__screenHtml(id);
+      assert.ok(html.length > 50, `экран «${id}» отрисовался пустым (${html.length} символов)`);
+      assert.ok(!/Ошибка отрисовки|не удалось загрузить/i.test(html),
+        `экран «${id}» показал ошибку вместо содержимого: ${html.slice(0, 200)}`);
+      if (must) assert.ok(html.includes(must), `на экране «${id}» нет «${must}»`);
+    }
+  });
+}
+
+test('демо-база наполнена: экраны проверяются не на пустоте', async () => {
+  const d = await fetch(BASE + '/api/today').then(r => r.json());
+  assert.ok((d.routines || []).length, 'в демо-базе нет рутин');
+  assert.ok((d.dueToday || []).length + (d.overdue || []).length,
+    'в демо-базе нет задач со сроком — телефонная строка задачи осталась бы непроверенной');
+});
