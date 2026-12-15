@@ -306,7 +306,7 @@ function openAttachmentViewer(url, name) {
   if (!document.getElementById('attov-style')) {
     const st = document.createElement('style'); st.id = 'attov-style';
     st.textContent = `
-      .attov{position:fixed;inset:0;background:rgba(18,28,45,.55);z-index:90;display:flex;align-items:center;justify-content:center;padding:24px}
+      .attov{position:fixed;inset:0;background:var(--scrim);z-index:90;display:flex;align-items:center;justify-content:center;padding:24px}
       .attbox{background:var(--panel);border-radius:14px;box-shadow:var(--shadow-md);width:min(1000px,94vw);height:90vh;display:flex;flex-direction:column;overflow:hidden}
       .atthd{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}
       .atthd b{flex:1;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

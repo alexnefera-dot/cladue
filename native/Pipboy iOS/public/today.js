@@ -28,7 +28,7 @@ const tesc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<':
 const WD = ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота'];
 const MON = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
 
-const TDSPH_COL = ['#1e9e57', '#c43f3f', '#a87708', '#6b4fb5', '#2a76b5', '#364656'];
+const TDSPH_COL = ['var(--green)', 'var(--red)', 'var(--amber)', 'var(--violet)', 'var(--blue)', 'var(--nav)'];
 // метка типа записи в списках дня (task/без типа — без метки, это обычная задача)
 const TD_KIND_LABEL = { decision: 'решение', question: 'вопрос', idea: 'идея', worry: 'тревога', principle: 'принцип' };
 window.loadToday = async function () {
@@ -288,7 +288,7 @@ function tdSphIcon(name, col, size = 36) {
   const e = sphEmoji(name);
   if (e) return `<div style="width:${size}px;height:${size}px;border-radius:50%;background:${col}22;display:flex;align-items:center;justify-content:center;font-size:${Math.round(size * 0.5)}px;flex:0 0 auto">${e}</div>`;
   const ch = (name || '?').trim().charAt(0).toUpperCase();
-  return `<div style="width:${size}px;height:${size}px;border-radius:50%;background:${col};color:#fff;display:flex;align-items:center;justify-content:center;font:700 ${Math.round(size * 0.42)}px var(--mono);flex:0 0 auto">${tesc(ch)}</div>`;
+  return `<div style="width:${size}px;height:${size}px;border-radius:50%;background:${col};color:var(--onfill);display:flex;align-items:center;justify-content:center;font:700 ${Math.round(size * 0.42)}px var(--mono);flex:0 0 auto">${tesc(ch)}</div>`;
 }
 // Фокус дня: по одной сфере — иконка слева, название + шаг справа. Клик — внутрь сферы.
 // Фокус дня: активные вехи («путь к 10») из всех сфер — что добиваем. Клик — внутрь сферы.
@@ -360,7 +360,7 @@ function ensureTdSphStyle() {
     .tdsph::-webkit-scrollbar{display:none}
     .tdsph-c{flex:0 0 auto;width:185px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;box-shadow:var(--shadow-sm);cursor:pointer;transition:.12s}
     .tdsph-c:hover{border-color:var(--green-dim);transform:translateY(-1px)}
-    .tdsph-top{display:flex;align-items:center;gap:8px}.tdsph-s{width:28px;height:28px;border-radius:8px;color:#fff;font:700 13px var(--mono);display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+    .tdsph-top{display:flex;align-items:center;gap:8px}.tdsph-s{width:28px;height:28px;border-radius:8px;color:var(--onfill);font:700 13px var(--mono);display:flex;align-items:center;justify-content:center;flex:0 0 auto}
     .tdsph-n{font-weight:700;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .tdsph-x{font-size:12px;color:var(--muted);margin-top:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .tdsph-bar{height:5px;border-radius:99px;background:var(--bg2);overflow:hidden;margin-top:7px}.tdsph-bar i{display:block;height:100%}
@@ -623,8 +623,8 @@ function renderToday() {
   const rDone = rts.filter(r => r.done).length;
 
   document.getElementById('screen-today').innerHTML = `
-  <h2 style="margin-bottom:2px">Сегодня</h2>
-  <div class="muted" style="margin-bottom:14px">${WD[dt.getDay()]}, ${dt.getDate()} ${MON[dt.getMonth()]} ·
+  <h2>Сегодня</h2>
+  <div class="muted">${WD[dt.getDay()]}, ${dt.getDate()} ${MON[dt.getMonth()]} ·
     просрочено: ${d.overdue.length}</div>
 
   ${tdSphStrip()}
@@ -738,7 +738,7 @@ function renderTodayMobile() {
            <span class="pill btn" data-tdmood="3">🙂</span></span></div>`;
 
   document.getElementById('screen-today').innerHTML = `
-  <h2 style="margin-bottom:2px">Сегодня</h2>
+  <h2>Сегодня</h2>
   <div class="muted" style="margin-bottom:12px">${WD[dt.getDay()]}, ${dt.getDate()} ${MON[dt.getMonth()]}</div>
 
   ${tdSphStrip()}

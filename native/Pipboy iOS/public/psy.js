@@ -57,12 +57,12 @@ function radarSvg(wheelData) {
     return `<text x="${lx.toFixed(0)}" y="${(ly + dy).toFixed(0)}" text-anchor="${anchor}">${pesc(a.name)}${score ? ' · ' + score : ''}</text>`;
   }).join('');
   return `<svg width="100%" viewBox="0 0 ${W} ${H}" style="max-width:${W}px">
-    <g stroke="#dde2e8" fill="none">
+    <g stroke="var(--line)" fill="none">
       ${[10, 6.6, 3.3].map(v => `<polygon points="${ring(v)}"/>`).join('')}
       ${areas.map((_, i) => { const [x, y] = pt(i, 10); return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}"/>`; }).join('')}
     </g>
-    ${prev ? `<polygon points="${poly(prev.scores)}" fill="none" stroke="#9aa7b3" stroke-width="1.5" stroke-dasharray="4 4"/>` : ''}
-    ${latest ? `<polygon points="${poly(latest.scores)}" fill="rgba(30,158,87,.15)" stroke="#1e9e57" stroke-width="2"/>` : ''}
+    ${prev ? `<polygon points="${poly(prev.scores)}" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="4 4"/>` : ''}
+    ${latest ? `<polygon points="${poly(latest.scores)}" fill="var(--green-soft)" stroke="var(--green)" stroke-width="2"/>` : ''}
     ${labels}
   </svg>`;
 }
@@ -294,7 +294,7 @@ function renderPsy() {
   }
 
   el.innerHTML = `
-  <h2 style="margin-bottom:2px">Психология</h2>
+  <h2>Психология</h2>
   <div class="muted" style="margin-bottom:12px">практики · колесо развития · рабочий лог · принятые решения
     <span class="pill btn" id="psPassBtn" style="margin-left:8px">${d.hasPass ? '🔒 сменить/убрать пароль' : '🔒 задать пароль раздела'}</span></div>
   <div class="viewtabs">${tabs.map(([k, l]) => `<span class="pill btn ${psyTab === k ? 'ok' : ''}" data-pstab="${k}">${l}</span>`).join('')}</div>

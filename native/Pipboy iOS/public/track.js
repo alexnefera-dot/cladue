@@ -32,7 +32,7 @@ async function trShowLogs(id, name) {
   document.getElementById('trLogsOv')?.remove();
   const ov = document.createElement('div');
   ov.id = 'trLogsOv';
-  ov.style.cssText = 'position:fixed;inset:0;background:rgba(18,28,45,.5);z-index:95;display:flex;align-items:center;justify-content:center;padding:24px';
+  ov.style.cssText = 'position:fixed;inset:0;background:var(--scrim);z-index:95;display:flex;align-items:center;justify-content:center;padding:24px';
   ov.innerHTML = `<div style="background:var(--panel);border-radius:14px;max-width:440px;width:100%;max-height:82vh;overflow:auto;padding:16px;box-shadow:var(--shadow-md)" onclick="event.stopPropagation()">
     <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
       <b style="flex:1;font-size:14px">${tresc(name)} · ${(logs || []).length} зап.</b>
@@ -66,8 +66,8 @@ function renderTrack() {
   const avg7 = d.checkins.filter(c => c.date >= (d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`)(new Date(Date.now() - 7 * 864e5)));
 
   document.getElementById('screen-track').innerHTML = `
-  <h2 style="margin-bottom:2px">Трекинг и отчёты</h2>
-  <div class="muted" style="margin-bottom:14px">кастомный и без фанатизма: трекай только то, что сам создал; пропуски — норма</div>
+  <h2>Трекинг и отчёты</h2>
+  <div class="muted">кастомный и без фанатизма: трекай только то, что сам создал; пропуски — норма</div>
 
   <div class="fingrid" style="grid-template-columns:1fr 2fr">
     <div class="card">

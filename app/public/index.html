@@ -12,6 +12,27 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="mobile.css">
+<script>
+// Тема выбирается до первой отрисовки — иначе на старте моргает белым.
+// Хранится на устройстве: Mac и телефон могут жить в разных темах.
+(function () {
+  var root = document.documentElement;
+  function pref() { try { return localStorage.theme || 'auto'; } catch (e) { return 'auto'; } }
+  function sysDark() { return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches; }
+  window.applyTheme = function () {
+    var p = pref(), dark = p === 'dark' || (p === 'auto' && sysDark());
+    root.setAttribute('data-theme', dark ? 'dark' : 'light');
+    var m = document.querySelector('meta[name=theme-color]');
+    if (m) m.setAttribute('content', dark ? '#0f1318' : '#eaeef2');
+  };
+  window.applyTheme();
+  if (window.matchMedia) {
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    (mq.addEventListener ? mq.addEventListener.bind(mq, 'change') : mq.addListener.bind(mq))(
+      function () { if (pref() === 'auto') window.applyTheme(); });
+  }
+})();
+</script>
 </head>
 <body>
 <div class="titlebar">
@@ -50,15 +71,15 @@
     <div id="screen-settings" style="display:none"></div>
     <div id="screen-list">
     <div class="addbar" style="margin:0 0 10px">
-      <textarea id="addTitle" rows="1" placeholder="＋ Добавить (Enter — отправить, Shift+Enter — новая строка) · можно список из нескольких пунктов или целый блок с отступами — вложенность сохранится"></textarea>
+      <textarea id="addTitle" rows="1" placeholder="＋ Добавить · Enter — отправить, Shift+Enter — новая строка"></textarea>
       <span class="pill btn" id="addCatBtn" title="новая категория верхнего уровня">＋ категория</span>
     </div>
     <div class="viewtabs" id="viewtabs">
       <span class="pill btn ok" data-vw="tree">⚑ Дерево целей</span>
       <span class="pill btn" data-vw="tasker">☑ Задачник</span>
     </div>
-    <div class="hint">Перетащи строку на другую — станет её ребёнком (любые типы). ⌘-клик / Shift-клик — мультивыбор.
-      Двойной клик по строке — правка текста.</div>
+    <div class="hint">Можно вставить список или целый блок с отступами — вложенность сохранится.
+      Перетащи строку на другую — станет её ребёнком. ⌘-клик / Shift-клик — мультивыбор, двойной клик — правка.</div>
     <div id="bulkbar" class="bulkbar" style="display:none">
       <span id="bulkCount"></span>
       <select id="bulkTarget"></select>

@@ -460,8 +460,9 @@ function portCard(it, depth, ctx) {
 }
 
 // диаграмма аллокации: доли с процентами внутри, каждая своим цветом
-const PIE_COLORS = ['#1e9e57', '#2a76b5', '#a87708', '#7a4fc0', '#c43f3f',
-  '#0e8f8f', '#b5519c', '#6b8e23', '#d2691e', '#5b6b7c'];
+// Палитра категорий живёт в токенах (style.css): в тёмной теме те же роли, другие значения
+const PIE_COLORS = ['var(--cat1)', 'var(--cat2)', 'var(--cat3)', 'var(--cat4)', 'var(--cat5)',
+  'var(--cat6)', 'var(--cat7)', 'var(--cat8)', 'var(--cat9)', 'var(--cat10)'];
 
 function allocPie(byType, total) {
   const R = 86, C = 110;
@@ -480,7 +481,7 @@ function allocPie(byType, total) {
           fill="${PIE_COLORS[i % PIE_COLORS.length]}"/>`;
     const label = frac >= 0.055
       ? `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" dominant-baseline="middle"
-          fill="#fff" font-size="13" font-weight="700">${(frac * 100).toFixed(frac < 0.1 ? 1 : 0)}%</text>` : '';
+          fill="var(--on-cat)" font-size="13" font-weight="700">${(frac * 100).toFixed(frac < 0.1 ? 1 : 0)}%</text>` : '';
     a0 = a1;
     return path + label;
   }).join('');

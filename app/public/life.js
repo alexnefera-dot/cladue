@@ -35,7 +35,7 @@ window.rtDaysShort = days => {
   const st = document.createElement('style'); st.id = 'rt-days-style';
   st.textContent = '.rtdays{display:flex;gap:3px;align-items:center;flex-wrap:wrap;margin-top:3px}'
     + '.rtd{font:600 10px var(--mono);color:var(--muted);background:var(--bg2);border:1px solid var(--line);border-radius:5px;padding:2px 5px;cursor:pointer;user-select:none}'
-    + '.rtd.on{background:var(--green);color:#fff;border-color:var(--green)}'
+    + '.rtd.on{background:var(--green);color:var(--onfill);border-color:var(--green)}'
     + '.rtd-lbl{font-size:11px;color:var(--muted);margin-left:3px}'
     + '.task.rt-off{opacity:.5}';
   document.head.appendChild(st); })();
@@ -48,8 +48,8 @@ window.loadRoutines = async function () {
   const offToday = active.filter(r => !window.rtActiveToday(r.days));   // запланированы на другие дни — не мешаем сегодняшним
   const planned = await fetch('/api/routines/planned').then(r => r.json()).catch(() => []);
   document.getElementById('screen-routines').innerHTML = `
-  <h2 style="margin-bottom:2px">Рутины</h2>
-  <div class="muted" style="margin-bottom:14px">микро-действия отдельно от задач · пропуск не висит долгом · сегодня: ${active.filter(r => window.rtActiveToday(r.days) && r.done).length}/${active.filter(r => window.rtActiveToday(r.days)).length}</div>
+  <h2>Рутины</h2>
+  <div class="muted">микро-действия отдельно от задач · пропуск не висит долгом · сегодня: ${active.filter(r => window.rtActiveToday(r.days) && r.done).length}/${active.filter(r => window.rtActiveToday(r.days)).length}</div>
   <div class="fingrid">
     ${SLOTS.map(slot => `
       <div class="card"><div class="meta">${slot.toUpperCase()}</div>
@@ -293,8 +293,8 @@ window.loadPeople = async function () {
     </div>`;
 
   document.getElementById('screen-people').innerHTML = `
-  <h2 style="margin-bottom:2px">Люди</h2>
-  <div class="muted" style="margin-bottom:14px">ДР попадают в календарь и на дашборд · связи с задачами — по упоминанию имени</div>
+  <h2>Люди</h2>
+  <div class="muted">ДР попадают в календарь и на дашборд · связи с задачами — по упоминанию имени</div>
   <div class="fingrid" style="grid-template-columns:1fr 1fr">
     <div class="card"><div class="meta">🎂 СКОРО</div>
       ${soon.map(p => `<div class="task"><span class="t">${lesc(p.name)}</span>

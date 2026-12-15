@@ -50,7 +50,7 @@
     width: 100%; height: auto;
     flex-direction: row; align-items: stretch; gap: 0;
     padding: 5px 4px calc(5px + env(safe-area-inset-bottom));
-    background: rgba(238,240,244,.94); backdrop-filter: saturate(180%) blur(20px);
+    background: color-mix(in srgb, var(--bg2) 92%, transparent); backdrop-filter: saturate(180%) blur(20px);
     -webkit-backdrop-filter: saturate(180%) blur(20px);
     border-right: 0; border-bottom: 0; border-top: 1px solid var(--line2);
     overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch;
@@ -66,9 +66,9 @@
 
   .side .item {
     flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 3px; min-width: 62px; padding: 6px 7px 4px; border-radius: 12px;
+    gap: 3px; min-width: 62px; padding: 6px 7px 4px; border-radius:var(--r-md);
     font-size: 10px; font-weight: 600; letter-spacing: .1px; white-space: nowrap;
-    color: var(--nav); opacity: 1 !important; -webkit-tap-highlight-color: rgba(30,158,87,.12);
+    color: var(--nav); opacity: 1 !important; -webkit-tap-highlight-color: var(--green-soft);
   }
   .side .item .ni { font-size: 23px; margin: 0; width: auto; line-height: 1; }
   .side .item.active { background: transparent; color: var(--green); }
@@ -78,11 +78,11 @@
   /* поиск — компактным полем в конце ленты */
   #searchbox {
     flex: 0 0 auto; width: 140px; align-self: center; margin: 0 6px;
-    height: 40px; border-radius: 12px; padding: 0 12px;
+    height: 40px; border-radius:var(--r-md); padding: 0 12px;
   }
   #searchres {
     position: fixed; left: 10px; right: 10px; bottom: calc(86px + env(safe-area-inset-bottom)); top: auto;
-    background: var(--panel); border: 1px solid var(--line); border-radius: 14px; z-index: 120;
+    background: var(--panel); border: 1px solid var(--line); border-radius:var(--r-lg); z-index: 120;
     max-height: 50vh; overflow: auto; box-shadow: var(--shadow-md); padding: 6px;
   }
   #searchres div { padding: 11px 10px; font-size: 15px; }
@@ -94,7 +94,7 @@
   .pill.btn { min-height: 36px; display: inline-flex; align-items: center; }
   .btnrow { gap: 8px; }
 
-  .cb { width: 26px; height: 26px; border-radius: 7px; }
+  .cb { width: 26px; height: 26px; border-radius:var(--r-sm); }
   .cb.done::after { font-size: 17px; line-height: 26px; }
 
   .caret { width: 36px; font-size: 16px; padding: 8px 0; }
@@ -123,7 +123,7 @@
   #screen-list .task.editing .meta, #screen-list .task.editing .noteblock { display: none; }
 
   /* ---------- карточки и сетки: одна колонка, плотнее ---------- */
-  .card { padding: 11px 12px; border-radius: 13px; overflow-x: auto; margin-bottom: 7px; }
+  .card { padding: 11px 12px; border-radius:var(--r-md); overflow-x: auto; margin-bottom: 7px; }
   .fingrid { grid-template-columns: 1fr !important; gap: 12px; }
   .lockcard { font-size: 15px; padding: 14px; }
   .pill.ok, .pill.danger { font-size: 13px; }
@@ -155,22 +155,22 @@
   .editor { overflow: visible; }
   /* телефон: разделы — выпадающим списком, редактор на весь экран */
   .ntpick { display: flex; gap: 8px; align-items: center; width: 100%; }
-  .ntpicksel { flex: 1; height: 46px; border: 1px solid var(--line); border-radius: 11px;
+  .ntpicksel { flex: 1; height: 46px; border: 1px solid var(--line); border-radius:var(--r-md);
     background: var(--panel); padding: 0 12px; font-size: 16px; }
   .ntpick .pill.btn { min-height: 46px; }
   /* (дерево на телефоне не рендерится — стили ниже остаются для совместимости) */
   .notes-tree {
     width: 100%; flex: 0 0 auto; max-height: 26vh; overflow: auto;
-    border: 1px solid var(--line); border-right: 1px solid var(--line); border-radius: 11px;
+    border: 1px solid var(--line); border-right: 1px solid var(--line); border-radius:var(--r-md);
     background: var(--bg2); font-size: 14.5px; padding: 6px;
   }
-  .ntitem { padding: 8px 9px; font-size: 14.5px; border-radius: 8px; }
+  .ntitem { padding: 8px 9px; font-size: 14.5px; border-radius:var(--r-sm); }
   .editor { padding: 0; }
-  .nttitle { font-size: 22px; margin-left: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px; }
+  .nttitle { font-size: 22px; margin-left: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius:var(--r-sm); }
   .nttitle:hover { border-color: var(--line); }
   .richedit, .ntbody, #ntView {
     font: 16px/1.6 var(--sans) !important; min-height: 46vh; padding: 12px; margin-left: 0;
-    border: 1px solid var(--line); border-radius: 9px; background: var(--panel);
+    border: 1px solid var(--line); border-radius:var(--r-sm); background: var(--panel);
     touch-action: pan-y;   /* перетаскивание по редактору ЛИСТАЕТ страницу, тап — ставит курсор */
   }
   /* страница Инфо листается плавно, без «застреваний» на редакторе */
@@ -196,7 +196,7 @@
   .ntb {
     min-width: 42px; min-height: 40px; font-size: 16px; flex: 0 0 auto;
     display: inline-flex; align-items: center; justify-content: center;
-    border: 1px solid var(--line); border-radius: 9px; background: var(--panel);
+    border: 1px solid var(--line); border-radius:var(--r-sm); background: var(--panel);
   }
 
   /* ====================================================================
@@ -207,12 +207,12 @@
     display: block !important; position: fixed; left: 0; right: 0; bottom: 0; top: auto;
     width: 100%; max-height: 88vh; overflow-y: auto; z-index: 130;
     border-radius: 20px 20px 0 0; border-left: 0; border-top: 1px solid var(--line);
-    box-shadow: 0 -12px 44px rgba(0,0,0,.28);
+    box-shadow: var(--shadow-lg);
     padding: 16px 16px calc(20px + env(safe-area-inset-bottom));
     font-size: 15px;
   }
   .insp.open::before {   /* «ручка» листа */
-    content: ""; display: block; width: 40px; height: 5px; border-radius: 99px;
+    content: ""; display: block; width: 40px; height: 5px; border-radius:var(--r-pill);
     background: var(--line2); margin: -4px auto 12px;
   }
   .insp-close { display: flex; width: 40px; height: 40px; font-size: 18px; }
@@ -249,7 +249,7 @@
 
   /* портфель карточками в столбик (вместо широкой таблицы) */
   .pcards { display: flex; flex-direction: column; gap: 5px; }
-  .pcard { border: 1px solid var(--line); border-radius: 10px; background: var(--panel);
+  .pcard { border: 1px solid var(--line); border-radius:var(--r-md); background: var(--panel);
     padding: 8px 10px; margin-left: calc(var(--d, 0) * 12px); }
   .pcard.block { background: var(--bg2); }
   .pc-top { display: flex; align-items: center; gap: 7px; }
@@ -276,12 +276,12 @@
   .mrow-h .rowbtn { opacity: 1 !important; font-size: 15px; }
   .mcells { display: flex; gap: 5px; }
   .mcell { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 2px;
-    border: 1px solid var(--line); border-radius: 8px; background: var(--bg); min-width: 0; }
+    border: 1px solid var(--line); border-radius:var(--r-sm); background: var(--bg); min-width: 0; }
   .mcell .md { font: 9px var(--mono); color: var(--muted); }
   .mcell .mv { font: 600 15px var(--mono); }
   .mcell.today { border-color: var(--green-dim); border-width: 2px; }
   .mcell.on { background: var(--green-soft); color: var(--green); }
-  .mcell.bad { background: rgba(204, 68, 68, .08); color: var(--red); }
+  .mcell.bad { background: var(--red-soft); color: var(--red); }
 
   /* ---------- Календарь: дни выше, номер крупнее ---------- */
   .cal .d { min-height: 66px; font-size: 11px; padding: 4px 4px; }
@@ -296,17 +296,17 @@
   .tdchips { display: flex; gap: 8px; margin-bottom: 12px; }
   .tdchip {
     flex: 1 1 0; min-width: 0; text-align: center; padding: 10px 6px;
-    border: 1px solid var(--line); border-radius: 13px; background: var(--panel);
+    border: 1px solid var(--line); border-radius:var(--r-md); background: var(--panel);
   }
   .tdchip b { display: block; font: 700 21px var(--mono); line-height: 1.1; }
   .tdchip span { font-size: 11px; color: var(--muted); display: block; margin-top: 2px; }
-  .tdchip.red { border-color: var(--red); background: rgba(204, 68, 68, .06); }
+  .tdchip.red { border-color: var(--red); background: var(--red-soft); }
   .tdchip.red b { color: var(--red); }
 
   /* чек-ин дня — заметная карточка-действие (10 секунд) */
   .tdcheck {
     display: flex; align-items: center; gap: 10px; padding: 12px 14px;
-    border: 1px solid var(--line); border-radius: 14px; background: var(--bg2);
+    border: 1px solid var(--line); border-radius:var(--r-lg); background: var(--bg2);
   }
   .tdcheck .tdc-q { flex: 1; font-size: 15px; font-weight: 600; }
   .tdcheck .tdc-moods { display: flex; gap: 8px; }

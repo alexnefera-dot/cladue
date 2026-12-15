@@ -1049,6 +1049,10 @@ function gtReport(r) {
 }
 
 // ===== Настройки: корзина, экспорт, бэкап =====
+// Тема живёт в localStorage; применяет её applyTheme из index.html — он же разворачивает
+// «как в системе» в явные light/dark и следит за сменой системной темы.
+const themePref = () => { try { return localStorage.theme || 'auto'; } catch (e) { return 'auto'; } };
+
 window.loadSettings = async function () {
   const [rows, info, ver, gt] = await Promise.all([
     fetch('/api/trash').then(x => x.json()),
@@ -1059,13 +1063,20 @@ window.loadSettings = async function () {
     fetch('/api/gtasks').then(x => x.json()).then(r => (r && 'linked' in r) ? r : null).catch(() => null)
   ]);
   document.getElementById('screen-settings').innerHTML = `
-  <h2 style="margin-bottom:2px">Настройки</h2>
-  <div class="muted" style="margin-bottom:14px">данные принадлежат тебе: корзина, экспорт в открытые форматы, бэкапы базы</div>
+  <h2>Настройки</h2>
+  <div class="muted">данные принадлежат тебе: корзина, экспорт в открытые форматы, бэкапы базы</div>
   <div class="card"><div class="meta">ℹ ВЕРСИЯ ЭТОГО УСТРОЙСТВА</div>
     <div class="bignum" style="font-size:18px">${esc(ver.platform || '?')} · сборка ${esc(ver.buildDate || '?')}</div>
     <div class="meta">версия ${esc(ver.version || '?')} (билд ${esc(ver.build || '?')}) · сверь дату сборки на Mac и телефоне — должны совпасть перед синхроном</div>
   </div>
   <div class="fingrid">
+    <div class="card"><div class="meta">🎨 ТЕМА</div>
+      <div class="task" style="border:0;flex-wrap:wrap" id="themePick">
+        ${[['auto', 'как в системе'], ['light', 'светлая'], ['dark', 'тёмная']].map(([k, t]) =>
+          `<span class="pill btn ${themePref() === k ? 'ok' : ''}" data-theme="${k}">${t}</span>`).join('')}
+        <span class="meta">выбор хранится на этом устройстве — Mac и телефон могут жить в разных темах</span>
+      </div>
+    </div>
     <div class="card"><div class="meta">🗑 КОРЗИНА
       ${rows.length ? '<span class="pill btn danger" id="trashClear" style="float:right">✕ очистить корзину</span>' : ''}</div>
       ${rows.map(t => `
@@ -1140,6 +1151,12 @@ window.loadSettings = async function () {
   </div>`;
 
   const box = document.getElementById('screen-settings');
+  box.querySelectorAll('#themePick [data-theme]').forEach(el => el.addEventListener('click', () => {
+    try { localStorage.theme = el.dataset.theme; } catch (e) { /* приватный режим — тема на сессию */ }
+    window.applyTheme?.();
+    box.querySelectorAll('#themePick [data-theme]').forEach(x =>
+      x.classList.toggle('ok', x.dataset.theme === el.dataset.theme));
+  }));
   bindGTasks(box, gt);
   box.querySelector('#exportBtn').addEventListener('click', async () => {
     const r = await fetch('/api/export', { method: 'POST' }).then(x => x.json());
@@ -1337,9 +1354,9 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) ping
   const capEsc = s => String(s).replace(/[<>&"]/g, '');
   const st = document.createElement('style');
   st.textContent = `
-    #capFab{position:fixed;right:18px;bottom:calc(72px + env(safe-area-inset-bottom));width:52px;height:52px;border-radius:50%;background:var(--green);color:#fff;font:300 30px/52px var(--sans);text-align:center;box-shadow:0 6px 18px rgba(18,28,45,.28);cursor:pointer;z-index:50;user-select:none}
+    #capFab{position:fixed;right:18px;bottom:calc(72px + env(safe-area-inset-bottom));width:52px;height:52px;border-radius:50%;background:var(--green);color:var(--onfill);font:300 30px/52px var(--sans);text-align:center;box-shadow:var(--shadow-md);cursor:pointer;z-index:50;user-select:none}
     #capFab:active{transform:scale(.94)}
-    #capModal{position:fixed;inset:0;background:rgba(18,28,45,.38);z-index:60;display:none;align-items:flex-end;justify-content:center}
+    #capModal{position:fixed;inset:0;background:var(--scrim);z-index:60;display:none;align-items:flex-end;justify-content:center}
     #capSheet{background:var(--panel);border-radius:16px 16px 0 0;width:100%;max-width:520px;padding:16px 16px calc(18px + env(safe-area-inset-bottom));box-shadow:var(--shadow-md)}
     @media(min-width:760px){#capModal{align-items:center}#capSheet{border-radius:16px}}
     #capSheet textarea,#capSheet input,#capSheet select{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;font:14px var(--sans);background:var(--bg);margin-bottom:8px;color:var(--text)}
@@ -1387,7 +1404,7 @@ window.pickDate = function (current, opts = {}) {
   if (!document.getElementById('dpov-style')) {
     const st = document.createElement('style'); st.id = 'dpov-style';
     st.textContent = `
-      .dpov{position:fixed;inset:0;background:rgba(18,28,45,.38);z-index:70;display:flex;align-items:center;justify-content:center}
+      .dpov{position:fixed;inset:0;background:var(--scrim);z-index:70;display:flex;align-items:center;justify-content:center}
       .dpbox{background:var(--panel);border-radius:14px;padding:16px;box-shadow:var(--shadow-md);min-width:240px}
       .dphd{font:600 12px var(--mono);color:var(--nav);letter-spacing:.5px;margin-bottom:10px}
       .dpin{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;font:15px var(--sans);background:var(--bg);color:var(--text)}

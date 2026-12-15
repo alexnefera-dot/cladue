@@ -5,7 +5,7 @@
 
 let sphData = null, sphPool = null, sphOpen = null, sphTag = false, sphTagData = null;
 const sesc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const SPH_COL = ['#1e9e57', '#c43f3f', '#a87708', '#6b4fb5', '#2a76b5', '#364656'];
+const SPH_COL = ['var(--green)', 'var(--red)', 'var(--amber)', 'var(--violet)', 'var(--blue)', 'var(--nav)'];
 const SPH_KIND = { task: ['задача', 'ok'], decision: ['решение', 'dec'], question: ['вопрос', 'p2'], principle: ['принцип', 'p1'], idea: ['идея', ''], worry: ['тревога', 'p0'] };
 const colOf = i => SPH_COL[i % SPH_COL.length];
 // дни от сегодня до даты ISO (yyyy-mm-dd); null если не дата
@@ -59,13 +59,13 @@ const sphApi = {
 
 function sphRing(score, col, size = 48) {
   const r = size / 2 - 4, C = 2 * Math.PI * r, sc = score ?? 0;
-  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="#eef0f4" stroke-width="5"/><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${col}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${C * sc / 10} ${C}" transform="rotate(-90 ${size / 2} ${size / 2})"/><text x="${size / 2}" y="${size / 2 + 5}" text-anchor="middle" style="font:700 ${size * .32}px var(--mono);fill:var(--text)">${score ?? '–'}</text></svg>`;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="var(--panel2)" stroke-width="5"/><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${col}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${C * sc / 10} ${C}" transform="rotate(-90 ${size / 2} ${size / 2})"/><text x="${size / 2}" y="${size / 2 + 5}" text-anchor="middle" style="font:700 ${size * .32}px var(--mono);fill:var(--text)">${score ?? '–'}</text></svg>`;
 }
 function sphSpark(vals, w = 74, h = 18) {
   if (!vals || vals.length < 2) return '<span class="muted" style="font-size:11px">мало данных</span>';
   const p = 2, mn = Math.min(...vals), mx = Math.max(...vals), rng = (mx - mn) || 1;
   const pts = vals.map((v, i) => [p + i * (w - 2 * p) / (vals.length - 1), h - p - ((v - mn) / rng) * (h - 2 * p)]);
-  return `<svg width="${w}" height="${h}" style="vertical-align:middle"><polyline fill="none" stroke="#5cb585" stroke-width="1.6" points="${pts.map(p => p.join(',')).join(' ')}"/><circle cx="${pts.at(-1)[0]}" cy="${pts.at(-1)[1]}" r="2.2" fill="#1e9e57"/></svg>`;
+  return `<svg width="${w}" height="${h}" style="vertical-align:middle"><polyline fill="none" stroke="var(--green-dim)" stroke-width="1.6" points="${pts.map(p => p.join(',')).join(' ')}"/><circle cx="${pts.at(-1)[0]}" cy="${pts.at(-1)[1]}" r="2.2" fill="var(--green)"/></svg>`;
 }
 
 window.loadSpheres = async function () {
@@ -193,7 +193,7 @@ function sphSkillsBlock() {
 function sphOverview() {
   const scored = sphData.filter(s => s.score != null);
   const avg = scored.length ? (scored.reduce((a, s) => a + s.score, 0) / scored.length).toFixed(1) : '–';
-  return `<h2 style="margin-bottom:2px">Сферы жизни</h2>
+  return `<h2>Сферы жизни</h2>
     <div class="muted" style="margin-bottom:8px">средний баланс ${avg}/10 · 10 = куда идём, оценка = где сейчас, шаг = что делаем. Всё на реальных данных.</div>
     <div class="card" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px">
       <span class="pill btn" id="sphTagBtn">🏷 привязка</span></div>
@@ -247,7 +247,7 @@ function sphTagHub() {
   const t = sphTagData || {}, areas = t.areas || [];
   const dd = sphPool?.defaults || {};
   return `<div class="sph-crumb"><a id="sphBackTag">← Сферы</a> · <span class="pill btn" id="sphAutomapTag">🪄 авто по именам</span></div>
-    <h2 style="margin-bottom:2px">Привязка к сферам</h2>
+    <h2>Привязка к сферам</h2>
     <div class="muted" style="margin-bottom:6px">Тегируешь у источника, вложенные <b>наследуют</b> (можно переопределить). Названия/структуру не трогаем.</div>
     <div class="sec" style="margin-top:0">⚡ Секции целиком → сфера</div>
     <div class="card"><div class="muted" style="font-size:12px;margin-bottom:6px">Куда по умолчанию попадают Люди / Трекинг / Психология / Финансы. <b>Психология = практики (майндсет)</b> — выбери здесь свою сферу.</div>
@@ -736,12 +736,12 @@ function ensureSphStyle() {
     .sph-rung{display:flex;gap:12px;align-items:baseline;padding:9px 0;border-top:1px solid var(--bg2);cursor:text}.sph-rung:first-child{border-top:0}
     .sph-rl{flex:0 0 116px;font:600 11px var(--mono);color:var(--muted)}
     .sph-rv{flex:1;min-width:0;font-size:13.5px;line-height:1.45}
-    .sph-rung.step{background:rgba(168,119,8,.07);border-radius:9px;margin:2px -8px 0;padding:10px 8px}.sph-rung.step .sph-rl{color:var(--amber)}.sph-rung.step .sph-rv b{color:var(--amber)}
+    .sph-rung.step{background:var(--amber-soft);border-radius:9px;margin:2px -8px 0;padding:10px 8px}.sph-rung.step .sph-rl{color:var(--amber)}.sph-rung.step .sph-rv b{color:var(--amber)}
     .sph-track{position:relative;height:32px;margin:14px 0 2px}.sph-rail{position:absolute;top:13px;left:0;right:0;height:7px;border-radius:99px;background:var(--bg2)}
     .sph-fill{position:absolute;top:13px;left:0;height:7px;border-radius:99px}
     .sph-you{position:absolute;top:-4px;transform:translateX(-50%);font:700 12px var(--mono);color:var(--green)}.sph-you::after{content:"▼";display:block;text-align:center;font-size:10px}
     .sph-z,.sph-t10{position:absolute;top:23px;font:600 9px var(--mono);color:var(--muted)}.sph-z{left:0}.sph-t10{right:0}
-    .sph-scoreset{display:flex;gap:5px;flex-wrap:wrap}.sph-scoreset b{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font:600 13px var(--mono);cursor:pointer;color:var(--muted)}.sph-scoreset b.on{background:var(--green);color:#fff;border-color:var(--green)}
+    .sph-scoreset{display:flex;gap:5px;flex-wrap:wrap}.sph-scoreset b{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font:600 13px var(--mono);cursor:pointer;color:var(--muted)}.sph-scoreset b.on{background:var(--green);color:var(--onfill);border-color:var(--green)}
     .sph-conn{border:1px solid var(--green-dim)}
     .sph-cg{margin-bottom:9px}.sph-cgl{font:600 10px var(--mono);letter-spacing:.6px;color:var(--nav);text-transform:uppercase;margin-bottom:5px}
     .sph-pi{display:inline-flex;align-items:center;font-size:12.5px;background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:4px 9px;margin:0 5px 5px 0;cursor:pointer}
@@ -750,13 +750,13 @@ function ensureSphStyle() {
     .sph-momn{font:700 30px var(--mono);color:var(--green);line-height:1}.sph-momn small{font-size:14px;color:var(--muted)}
     .sph-momt{font-size:12.5px;color:var(--muted)}
     .pbar2{flex:1;max-width:160px;height:7px;border-radius:99px;background:var(--bg2);overflow:hidden;margin:0 6px}.pbar2 i{display:block;height:100%;background:var(--green-dim)}
-    .sphwk{display:flex;gap:3px;margin-top:4px}.sphwk i{width:11px;height:11px;border-radius:3px;background:var(--bg2)}.sphwk i.on{background:var(--green-dim)}.sphwk i.miss{background:rgba(196,63,63,.18)}
+    .sphwk{display:flex;gap:3px;margin-top:4px}.sphwk i{width:11px;height:11px;border-radius:3px;background:var(--bg2)}.sphwk i.on{background:var(--green-dim)}.sphwk i.miss{background:var(--red-soft)}
     .sphpool{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--bg2)}.sphpool:first-child{border-top:0}
     .sphpool .rowbtn{opacity:.45}.sphpool:hover .rowbtn{opacity:1}
     .sphpool-n{flex:1;min-width:0;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .sphpool-today{font:600 10px var(--mono);color:var(--green)}
     .sphpool-st{font:600 10px var(--mono);color:var(--amber)}
-    .sphpool-neg{font:600 9px var(--mono);color:var(--red);background:rgba(196,63,63,.12);border-radius:20px;padding:1px 6px}
+    .sphpool-neg{font:600 9px var(--mono);color:var(--red);background:var(--red-soft);border-radius:20px;padding:1px 6px}
     .sphpool-bar{position:relative;flex:0 0 84px;height:7px;border-radius:99px;background:var(--bg2);overflow:hidden}
     .sphpool-bar b,.sphpool-bar i{position:absolute;left:0;top:0;height:100%;border-radius:99px}
     .sphpool-bar b{background:var(--green-dim);opacity:.28}.sphpool-bar i{background:var(--green-dim)}
@@ -765,7 +765,7 @@ function ensureSphStyle() {
     .sphpool.neg .sphpool-n{color:var(--red)}
     .sphtrend{font-size:10px}.sphtrend.up{color:var(--green)}.sphtrend.down{color:var(--red)}
     .sphpool-p{font:600 11px var(--mono);color:var(--muted);white-space:nowrap}.sphpool-p small{font-size:9px;opacity:.65}
-    .sphb{font:600 10px var(--mono);border-radius:20px;padding:2px 8px;white-space:nowrap}.sphb.fire{background:rgba(196,63,63,.12);color:var(--red)}.sphb.soon{background:rgba(168,119,8,.14);color:var(--amber)}
+    .sphb{font:600 10px var(--mono);border-radius:20px;padding:2px 8px;white-space:nowrap}.sphb.fire{background:var(--red-soft);color:var(--red)}.sphb.soon{background:var(--amber-soft);color:var(--amber)}
     .tgt{font-size:11px;color:var(--amber);margin-top:2px}
     .strk{color:var(--amber)!important;font-weight:600}
     .sphkpi{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin:12px 0 4px}
@@ -777,7 +777,7 @@ function ensureSphStyle() {
     .sph-rm{display:flex;gap:9px;align-items:center;padding:6px 0;border-top:1px solid var(--bg2);font-size:13.5px}.sph-rm:first-child{border-top:0}
     .sph-rk{font:700 10px var(--mono);color:var(--muted);width:38px;flex:0 0 auto}
     .sph-rt{flex:1;min-width:0;cursor:text}.sph-rm.done .sph-rt{color:var(--muted);text-decoration:line-through}
-    .sph-rm.here{background:rgba(168,119,8,.08);border-radius:8px;margin:0 -8px;padding:6px 8px}.sph-rm.here .sph-rt{font-weight:700}
+    .sph-rm.here{background:var(--amber-soft);border-radius:8px;margin:0 -8px;padding:6px 8px}.sph-rm.here .sph-rt{font-weight:700}
     .sph-rm .rowbtn{opacity:.55}.sph-rm:hover .rowbtn{opacity:1}   /* ✕ вехи всегда видна (строка не .task — иначе удалить нельзя) */
     .sph-rmbar{width:56px;flex:0 0 auto}
     /* Навыки за год: лента по месяцам со всех сфер */
