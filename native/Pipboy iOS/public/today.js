@@ -720,16 +720,10 @@ function renderTodayMobile() {
   const rDone = rts.filter(r => r.done).length;
   const moods = ['', '😞', '😐', '🙂'];
 
-  // компактная строка-задача для телефона (крупная зона тапа)
-  const mTask = t => `<div class="task">
-    <span class="cb ${t.kind === 'decision' ? 'dec' : ''}" data-tdtoggle="${t.id}"></span>
-    ${t.priority ? `<span class="pill ${t.priority}">${t.priority}</span>` : ''}
-    ${TD_KIND_LABEL[t.kind] ? `<span class="pill ${t.kind === 'decision' ? 'dec' : ''}">${TD_KIND_LABEL[t.kind]}</span>` : ''}
-    <span class="t" data-tdopen="${t.id}">${tesc(t.title)}</span>
-    ${t.repeat ? '<span class="meta">🔁</span>' : ''}
-    ${hideDate ? (t.due_time ? `<span class="meta">${tesc(t.due_time)}</span>` : '')
-      : `<span class="meta ed" data-tddate="${t.id}" data-tdtime="${t.due_time ?? ''}" title="изменить срок и время">${t.due_date ? t.due_date + (t.due_time ? ' · ' + t.due_time : '') : '＋ срок'}</span>`}
-  </div>`;
+  // строка задачи на сегодня — та же, что на десктопе: дату не показываем, она и есть «сегодня».
+  // Своя копия строки тут жила с опечаткой (hideDate без объявления) и роняла весь экран,
+  // как только на сегодня появлялась хоть одна задача.
+  const mTask = t => taskLine(t, true);
 
   const checkin = d.checkin
     ? `<div class="tdcheck done" id="tdCheckinRedo">
