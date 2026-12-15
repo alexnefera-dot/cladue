@@ -91,3 +91,22 @@ test('месяц пишется словами, мусор — «без срок
   assert.equal(ctx.sphMonth(''), 'без срока');
   assert.equal(ctx.sphMonth('завтра'), 'без срока', 'непонятный срок притворился датой');
 });
+
+// Карточка сферы в обзоре: пустые счётчики связей не показываем — строка из одних нулей
+// занимает столько же места, сколько заполненная, а не сообщает ничего.
+test('обзор сфер: нулевые счётчики не рисуются', () => {
+  const ctx = loadSph([
+    { id: 1, name: 'Пустая', score: null, ideal: '', step: '', milestones: [],
+      routines: [], tracking: [], practices: [], fin: [], tasks: [] },
+    { id: 2, name: 'Живая', score: 7, ideal: '', step: '', milestones: [],
+      routines: [{ id: 1 }, { id: 2 }], tracking: [], practices: [{ id: 3 }], fin: [], tasks: [] },
+  ]);
+  const html = ctx.sphOverview();
+  const card = n => (html.split('<div class="sph-card"').find(c => c.includes(n)) || '');
+  const meta = n => (card(n).match(/<div class="sph-meta">([\s\S]*?)<\/div>/) || [])[1] || '';
+
+  assert.match(meta('Живая'), /↻ 2/, 'рутины сферы не посчитаны');
+  assert.match(meta('Живая'), /🧠 1/, 'практики сферы не посчитаны');
+  assert.ok(!/🎯 0|📊 0|💰 0/.test(meta('Живая')), 'в строке остались нули');
+  assert.match(meta('Пустая'), /ничего не привязано/, 'у пустой сферы нет внятной строки вместо нулей');
+});
