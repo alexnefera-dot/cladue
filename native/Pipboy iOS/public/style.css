@@ -768,3 +768,17 @@ h2 + .muted{margin-bottom:14px;font-size:13px;line-height:1.5;max-width:76ch}
   .tdstat b{font-size:22px}
   .tdstat-l{font-size:13px}
 }
+/* Привязка к сфере в строке: метка, которая по клику становится выпадашкой */
+.sphpick{font-size:12px;color:var(--muted);border-bottom:1px dashed var(--line2);cursor:pointer;
+  white-space:nowrap;max-width:140px;overflow:hidden;text-overflow:ellipsis;display:inline-block;vertical-align:bottom}
+.sphpick:hover{color:var(--green);border-bottom-color:var(--green-dim)}
+.sphpick.empty{opacity:.55}
+.task:hover .sphpick.empty,.ntitem:hover .sphpick.empty{opacity:1}
+select.sphsel{font:12px var(--sans);border:1px solid var(--green-dim);border-radius:var(--r-xs);
+  padding:2px 22px 2px 6px;background:var(--panel);max-width:180px}
+/* Психология: служебные данные практики — одной строкой вместо трёх «ключ — значение» */
+.psmeta{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:5px 0 2px;
+  font:11.5px var(--mono);color:var(--muted)}
+.psmeta > span + span::before{content:"·";margin-right:7px;color:var(--line2)}
+.psmeta .ed,.psmeta .pscat{cursor:pointer;border-bottom:1px dashed var(--line2);color:var(--muted)}
+.psmeta .ed:hover,.psmeta .pscat:hover{color:var(--green);border-bottom-color:var(--green-dim)}

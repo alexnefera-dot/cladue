@@ -1,4 +1,7 @@
 /* Психология: практики · колесо · рабочий лог · принятые решения. UI-замок по паролю. */
+// «1 раз · 2 раза · 5 раз» — счётчик выполнений пишется по-русски
+const psyTimes = n => { const a = Math.abs(n) % 100, b = a % 10;
+  return a > 10 && a < 20 ? 'раз' : b > 1 && b < 5 ? 'раза' : b === 1 ? 'раз' : 'раз'; };
 let psyData = null, psyTab = 'practices', psyUnlocked = false, psyOpenLogs = null;
 
 const psyApi = {
@@ -79,9 +82,11 @@ function practiceCard(p) {
       <span class="rowbtn" data-psarch="${p.id}" title="в архив (история сохранится)">📦</span>
       <span class="rowbtn del" data-psdel="${p.id}">✕</span>
     </div>
-    <div class="kv">Расписание <b class="ed" data-psdays="${p.id}">${daysLabel(p.days)}${p.time ? ' · ' + p.time : ''}</b></div>
-    <div class="kv">Категория <select class="pscatsel" data-pscat="${p.id}">${PSY_CATS.map(c => `<option${psyCatOf(p) === c ? ' selected' : ''}>${c}</option>`).join('')}</select></div>
-    <div class="kv">Выполнений <b>${p.runs}${p.streak ? ' · 🔥 ' + p.streak : ''}</b></div>
+    <div class="psmeta">
+      <span class="ed" data-psdays="${p.id}" title="расписание — клик, чтобы изменить">${daysLabel(p.days)}${p.time ? ' · ' + p.time : ''}</span>
+      <span class="pscat" data-pscatpick="${p.id}" title="категория — клик, чтобы выбрать">${pesc(psyCatOf(p))}</span>
+      <span title="выполнений">${p.runs} ${psyTimes(p.runs)}${p.streak ? ' · 🔥 ' + p.streak : ''}</span>
+    </div>
     ${p.note ? `<div class="meta" style="margin:4px 0">${pesc(p.note)}</div>` : ''}
     <div class="btnrow" style="margin-top:6px">
       ${p.kind === 'schedule'
@@ -368,10 +373,22 @@ function bindPsy() {
       await psyApi.pPatch(+el.dataset.psdays, { days: days ?? '', time: time || null });
       window.loadPsy();
     }));
-  document.querySelectorAll('#screen-psy [data-pscat]').forEach(el =>
-    el.addEventListener('change', async () => {
-      await psyApi.pPatch(+el.dataset.pscat, { category: el.value });
-      window.loadPsy();
+  // Категория: в карточке стоит название, выпадашка появляется по клику. Раньше в каждой
+  // карточке висел нативный <select> — на восьми практиках это восемь серых прямоугольников.
+  document.querySelectorAll('#screen-psy [data-pscatpick]').forEach(el =>
+    el.addEventListener('click', () => {
+      const id = +el.dataset.pscatpick, cur = el.textContent.trim();
+      const sel = document.createElement('select');
+      sel.className = 'pscatsel';
+      sel.innerHTML = PSY_CATS.map(c => `<option${c === cur ? ' selected' : ''}>${c}</option>`).join('');
+      const back = () => { if (sel.isConnected) sel.replaceWith(el); };
+      sel.addEventListener('change', async () => {
+        await psyApi.pPatch(id, { category: sel.value });
+        window.loadPsy();
+      });
+      sel.addEventListener('blur', () => setTimeout(back, 120));
+      el.replaceWith(sel);
+      sel.focus();
     }));
   document.querySelectorAll('#screen-psy [data-psdel]').forEach(el =>
     el.addEventListener('click', async () => {

@@ -58,6 +58,26 @@ for (const mobile of [false, true]) {
   });
 }
 
+test('дерево целей отрисовывается, и выпадашек в строках нет', async () => {
+  const win = makeWindow({ base: BASE });
+  await win.load();                                   // «Цели» рисуются не загрузчиком экрана, а load()
+  const html = win.__elHtml('board');
+  assert.ok(html.includes('Инбокс'), 'дерево целей пустое');
+  // Привязка к сфере — метка, выпадашка разворачивается по клику. Нативный <select>
+  // в каждой строке был самой заметной деталью экрана, хотя трогают его редко.
+  assert.ok(!html.includes('sphsel'), 'в строках снова висят выпадашки сферы');
+  assert.ok(html.includes('sphpick'), 'метки сферы пропали — привязку не выбрать');
+});
+
+test('карточки практик: категория — метка, а не выпадашка в каждой карточке', async () => {
+  const win = makeWindow({ base: BASE });
+  await win.loadPsy();
+  const html = win.__screenHtml('psy');
+  assert.ok(html.includes('psmeta'), 'служебная строка практики не собрана');
+  // <select> остаётся только в форме создания практики внизу экрана — это нормально
+  assert.ok(!html.includes('pscatsel'), 'выпадашка категории снова в разметке карточки');
+});
+
 test('демо-база наполнена: экраны проверяются не на пустоте', async () => {
   const d = await fetch(BASE + '/api/today').then(r => r.json());
   assert.ok((d.routines || []).length, 'в демо-базе нет рутин');

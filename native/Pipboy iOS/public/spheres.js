@@ -97,12 +97,53 @@ window.openSphere = function (id) { sphOpen = id; showScreen('spheres'); };
 window.SPH_AREAS = [];
 const sphOptions = areaId => `<option value="">· сфера</option>` +
   (window.SPH_AREAS || []).map(a => `<option value="${a.id}"${String(areaId ?? '') === String(a.id) ? ' selected' : ''}>${String(a.name).replace(/[<>&"]/g, '')}</option>`).join('');
-window.sphSelHtml = (kind, id, areaId) =>
-  `<select class="sphsel" data-sphsel="${kind}:${id}" data-area="${areaId ?? ''}" title="сфера жизни" onclick="event.stopPropagation()">${sphOptions(areaId)}</select>`;
-// Дозаполнить уже отрисованные выпадашки (список сфер мог прийти позже их рендера)
-window.refreshSphSelects = () => document.querySelectorAll('select.sphsel').forEach(sel => {
-  const a = sel.dataset.area; sel.innerHTML = sphOptions(a === '' || a == null ? null : +a);
-});
+window.sphName = areaId => (window.SPH_AREAS || [])
+  .find(a => String(a.id) === String(areaId))?.name || '';
+// Привязка к сфере: в строке стоит название, выпадашка появляется по клику. Раньше в каждой
+// строке висел нативный <select> — колонка серых прямоугольников на весь экран, хотя
+// трогают эту привязку редко.
+window.sphSelHtml = (kind, id, areaId) => {
+  const n = window.sphName(areaId);
+  return `<span class="sphpick${n ? '' : ' empty'}" data-sphpick="${kind}:${id}" data-area="${areaId ?? ''}"
+    title="сфера жизни — клик, чтобы выбрать">${n ? sesc(n) : '· сфера'}</span>`;
+};
+// Дозаполнить уже отрисованное (список сфер мог прийти позже рендера)
+window.refreshSphSelects = () => {
+  document.querySelectorAll('select.sphsel').forEach(sel => {
+    const a = sel.dataset.area; sel.innerHTML = sphOptions(a === '' || a == null ? null : +a);
+  });
+  document.querySelectorAll('.sphpick').forEach(el => {
+    const n = window.sphName(el.dataset.area);
+    if (n) { el.textContent = n; el.classList.remove('empty'); }
+  });
+};
+// Клик по метке — развернуть выпадашку на её месте; выбор сохранит общий обработчик change ниже.
+// Слушаем на перехвате: строка списка открывает карточку и гасит всплытие, иначе сюда не дойдёт.
+document.addEventListener('click', e => {
+  const pick = e.target.closest && e.target.closest('.sphpick');
+  if (!pick) return;
+  e.stopPropagation();                      // клик по метке не должен открывать строку
+  e.preventDefault();
+  window.ensureSphAreas();
+  const area = pick.dataset.area || '';
+  const sel = document.createElement('select');
+  sel.className = 'sphsel';
+  sel.dataset.sphsel = pick.dataset.sphpick;
+  sel.dataset.area = area;
+  sel.innerHTML = sphOptions(area === '' ? null : +area);
+  sel.addEventListener('click', ev => ev.stopPropagation());
+  const back = () => { if (sel.isConnected) sel.replaceWith(pick); };
+  sel.addEventListener('change', () => {
+    pick.dataset.area = sel.value;
+    const n = window.sphName(sel.value);
+    pick.textContent = n || '· сфера';
+    pick.classList.toggle('empty', !n);
+    setTimeout(back, 0);                    // даём событию дойти до общего обработчика сохранения
+  });
+  sel.addEventListener('blur', () => setTimeout(back, 120));
+  pick.replaceWith(sel);
+  sel.focus();
+}, true);
 // Список сфер грузим лениво и с повтором: первый запрос мог уйти ДО разблокировки замка (401),
 // тогда window.SPH_AREAS навсегда оставался пустым и в Целях/Инфо нечего было выбрать.
 let sphAreasLoading = false;
@@ -120,7 +161,7 @@ window.ensureSphAreas();
 new MutationObserver(muts => {
   if (window.SPH_AREAS.length) return;   // уже есть — sphSelHtml отрисует сам
   for (const m of muts) for (const n of m.addedNodes) {
-    if (n.nodeType === 1 && (n.matches?.('select.sphsel') || n.querySelector?.('select.sphsel'))) { window.ensureSphAreas(); return; }
+    if (n.nodeType === 1 && (n.matches?.('.sphpick') || n.querySelector?.('.sphpick'))) { window.ensureSphAreas(); return; }
   }
 }).observe(document.body, { childList: true, subtree: true });
 document.addEventListener('change', async e => {

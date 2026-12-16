@@ -77,6 +77,7 @@ export function makeWindow({ base, mobile = false } = {}) {
   vm.createContext(ctx);
   for (const f of SCRIPTS) vm.runInContext(readFileSync(PUB + f, 'utf8'), ctx, { filename: f });
   ctx.__screenHtml = id => el('screen-' + id).innerHTML;
+  ctx.__elHtml = id => el(id).innerHTML;
   return ctx;
 }
 
