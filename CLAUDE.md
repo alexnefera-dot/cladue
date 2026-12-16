@@ -18,6 +18,7 @@ This file provides guidance to Claude Code and other AI assistants working in th
 ```
 cladue/
 ├── CLAUDE.md          # AI assistant guidance (this file)
+├── geo-audit/         # AI-search visibility audit (Dubai villa design): queries, results template, report script
 └── .git/              # Git metadata
 ```
 

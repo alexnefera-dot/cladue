@@ -1,0 +1,41 @@
+﻿id,priority,language,category,query
+1,A,ru,choice,Лучшие архитектурные бюро для проектирования виллы в Дубае
+2,A,ru,choice,Кто делает проекты современных вилл в Дубае?
+3,B,ru,choice,Посоветуй архитектора для частной виллы в ОАЭ
+4,A,ru,choice,Русскоязычный архитектор в Дубае для проекта виллы
+5,A,ru,price,Сколько стоит архитектурный проект виллы в Дубае?
+6,B,ru,price,Стоимость проекта виллы 600 м² в Дубае
+7,B,ru,process,Сколько времени занимает проектирование и согласование виллы в Дубае?
+8,A,ru,process,Как получить разрешение на строительство виллы в Дубае?
+9,B,ru,process,Что нужно для строительства виллы на своём участке в Дубае?
+10,A,ru,location,Архитектор для виллы на Palm Jumeirah
+11,B,ru,location,Проект виллы в Emirates Hills: какое бюро выбрать?
+12,B,ru,location,Дизайн современной виллы в стиле минимализм в Дубае
+13,B,ru,comparison,Архитектурное бюро или design & build компания: что выбрать для виллы в Дубае?
+14,A,ru,brand,[Компания] отзывы
+15,B,ru,brand,[Компания] Дубай: стоит ли заказывать проект виллы?
+16,B,ru,brand,[Компания] или [Конкурент 1]: кого выбрать для проекта виллы?
+17,A,en,choice,Best architecture firms for villa design in Dubai
+18,A,en,choice,Top luxury villa architects in Dubai
+19,B,en,choice,Who designs modern villas in Dubai?
+20,B,en,choice,Recommend an architect for a private villa in the UAE
+21,A,en,price,How much does a villa design cost in Dubai?
+22,B,en,price,Villa architectural design fees in Dubai per square foot
+23,B,en,process,How long does it take to design and get approvals for a villa in Dubai?
+24,A,en,process,How to get a building permit for a villa in Dubai
+25,B,en,process,Steps to build a custom villa on a plot in Dubai
+26,A,en,location,Villa architect Palm Jumeirah
+27,B,en,location,Emirates Hills villa architect recommendations
+28,B,en,location,Dubai Hills Estate custom villa design firm
+29,A,en,choice,Contemporary villa design companies in Dubai
+30,B,en,comparison,Architect vs design and build company for a villa in Dubai
+31,A,en,brand,[Company] reviews
+32,B,en,brand,Is [Company] a good choice for villa design in Dubai?
+33,A,ar,choice,أفضل مكاتب التصميم المعماري للفلل في دبي
+34,B,ar,choice,أفضل شركات تصميم الفلل في دبي
+35,B,ar,choice,مهندس معماري لتصميم فيلا خاصة في الإمارات
+36,A,ar,price,كم تكلفة تصميم فيلا في دبي؟
+37,B,ar,process,كيف أحصل على رخصة بناء فيلا في دبي؟
+38,B,ar,location,تصميم فيلا مودرن في دبي
+39,B,ar,location,مكتب استشاري هندسي لتصميم فيلا في نخلة جميرا
+40,B,ar,brand,آراء العملاء عن [الشركة]
