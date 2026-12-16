@@ -13,8 +13,11 @@
 - LIV Awards: вилла Dragonfly (La Mer, 2 500 м²) — победитель в номинации «Architectural Design Residence», проект Eteya — победитель «Architectural Design Middle East».
 - SBID: вилла Monsella (Pearl Jumeirah, 1 210 м²) — «проект недели».
 - identity.ae: материал о Dragonfly и Monsella, которые строит Designsmith.
-- Профили на Architizer и amazingarchitecture.com. Сайт: isto.ua (отдельного дубайского сайта в выдаче не видно).
-- Один источник (businessoutreach.in, про Dune Villa в Emirates Hills) называет ISTO «девелопером», а не архитектурной студией. Нейросети могут повторить такую ошибку — проверить в брендовых запросах.
+- The National, Arabian Business, Construction Week: вилла Dragonfly за $40 млн по мотивам фильма «Дюна».
+- Профили на Architizer и amazingarchitecture.com. Сайт для ОАЭ: isto.ae (в общей выдаче он не появился ни разу).
+- Одна статья (businessoutreach.in) называет ISTO девелопером и приписывает ей основателя, которого нет среди основателей студии. Нейросети могут повторить эту ошибку — проверить в брендовых запросах.
+
+Подробный разбор студии и запросов, под которые её продвигать, — в `isto-strategy.md`.
 
 **Вывод для встречи:** награды и проекты уровня лучших бюро Дубая есть, но когда клиент спрашивает «кто проектирует виллы в Дубае», ISTO в ответах нет, а Killa Design, CK Architecture Interiors и Algedra есть.
 

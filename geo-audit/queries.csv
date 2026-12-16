@@ -1,12 +1,12 @@
 ﻿id,priority,language,category,query
 1,A,ru,choice,Лучшие архитектурные бюро для проектирования виллы в Дубае
-2,A,ru,choice,Кто делает проекты современных вилл в Дубае?
+2,B,ru,choice,Кто делает проекты современных вилл в Дубае?
 3,B,ru,choice,Посоветуй архитектора для частной виллы в ОАЭ
 4,A,ru,choice,Русскоязычный архитектор в Дубае для проекта виллы
 5,A,ru,price,Сколько стоит архитектурный проект виллы в Дубае?
 6,B,ru,price,Стоимость проекта виллы 600 м² в Дубае
 7,B,ru,process,Сколько времени занимает проектирование и согласование виллы в Дубае?
-8,A,ru,process,Как получить разрешение на строительство виллы в Дубае?
+8,B,ru,process,Как получить разрешение на строительство виллы в Дубае?
 9,B,ru,process,Что нужно для строительства виллы на своём участке в Дубае?
 10,A,ru,location,Архитектор для виллы на Palm Jumeirah
 11,B,ru,location,Проект виллы в Emirates Hills: какое бюро выбрать?
@@ -22,12 +22,12 @@
 21,A,en,price,How much does a villa design cost in Dubai?
 22,B,en,price,Villa architectural design fees in Dubai per square foot
 23,B,en,process,How long does it take to design and get approvals for a villa in Dubai?
-24,A,en,process,How to get a building permit for a villa in Dubai
+24,B,en,process,How to get a building permit for a villa in Dubai
 25,B,en,process,Steps to build a custom villa on a plot in Dubai
 26,A,en,location,Villa architect Palm Jumeirah
 27,B,en,location,Emirates Hills villa architect recommendations
 28,B,en,location,Dubai Hills Estate custom villa design firm
-29,A,en,choice,Contemporary villa design companies in Dubai
+29,B,en,choice,Contemporary villa design companies in Dubai
 30,B,en,comparison,Architect vs design and build company for a villa in Dubai
 31,A,en,brand,ISTO architecture studio Dubai reviews
 32,B,en,brand,Is ISTO a good choice for villa design in Dubai?
@@ -39,3 +39,15 @@
 38,B,ar,location,تصميم فيلا مودرن في دبي
 39,B,ar,location,مكتب استشاري هندسي لتصميم فيلا في نخلة جميرا
 40,B,ar,brand,آراء العملاء عن استوديو ISTO للتصميم المعماري في دبي
+41,A,en,signature,Award-winning architects for a bespoke luxury villa in Dubai
+42,A,en,signature,Architects who design unique futuristic villas in Dubai
+43,A,en,fullcycle,Architecture and interior design studio for a large villa in Dubai
+44,A,ru,fullcycle,Бюро полного цикла в Дубае: архитектура и дизайн интерьера виллы
+45,B,ru,choice,Украинское архитектурное бюро в Дубае
+46,B,en,location,Architect for a villa on Pearl Jumeirah
+47,B,en,location,Villa architect for a plot on Palm Jebel Ali
+48,B,en,location,Who designs villas at La Mer and Jumeirah Bay in Dubai?
+49,B,en,developer,Architecture firm for a residential tower in Dubai
+50,B,en,developer,Branding and CGI visualization for real estate developers in Dubai
+51,B,en,interior,Interior design for a 2000 m² villa in Dubai
+52,B,ar,signature,مهندس معماري لتصميم قصر فاخر في دبي
