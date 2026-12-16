@@ -19,7 +19,7 @@ Visibility audit of **ISTO Design & Architecture** (isto.ae, Dubai; Ukrainian st
 
 The user speaks Russian: write user-facing docs and replies in Russian.
 
-Read first: `geo-audit/README.md`, `isto-strategy.md`, `competitors.md`, `round-1-findings.md`.
+Read first: `geo-audit/README.md`, `round-2-dubai.md` (latest and most detailed), `isto-strategy.md`, `competitors.md`, `round-1-findings.md`.
 
 ### Data and scripts
 
@@ -27,7 +27,7 @@ Read first: `geo-audit/README.md`, `isto-strategy.md`, `competitors.md`, `round-
 |------|-------|
 | Queries (42: 28 EN, 14 AR; `priority=A` = 16 main) | `geo-audit/queries.csv` |
 | Client + competitor names/aliases for AI answers | `geo-audit/brands.csv` |
-| AI answer measurements (ChatGPT, round 1 = 16 Dec 2026) | `geo-audit/results.csv` |
+| AI answer measurements (ChatGPT; round 1 = 16 answers without VPN, round 2 = 71 answers from a Dubai VPN, both 16 Dec 2026) | `geo-audit/results.csv` |
 | AI answer report | `python3 geo-audit/geo-report.py` → `geo-audit/report.md` |
 | Google SERP from Dubai via XMLStock | `python3 geo-audit/serp/xmlstock-serp.py` |
 | Domains of client, competitors, directories for SERP matching | `geo-audit/serp/domains.csv` |
