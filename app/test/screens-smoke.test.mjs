@@ -78,6 +78,29 @@ test('карточки практик: категория — метка, а н�
   assert.ok(!html.includes('pscatsel'), 'выпадашка категории снова в разметке карточки');
 });
 
+test('повестка сгруппирована по дням, дата не повторяется в каждой строке', async () => {
+  const win = makeWindow({ base: BASE });
+  await win.loadCal();
+  const agenda = win.__screenHtml('cal').split('Повестка').pop();
+  assert.ok(agenda.includes('agrow'), 'повестка снова плоским списком');
+  const days = (agenda.match(/class="agdate"/g) || []).length;
+  assert.ok(days >= 2, `заголовков дней ${days} — группировки нет`);
+  // в строках под заголовком дня остаётся только время: дат вида «12-15» быть не должно
+  const rows = agenda.split('<div class="task"').slice(1).map(r => r.split('</div>')[0]);
+  assert.ok(rows.length, 'в повестке нет строк');
+  const withDate = rows.filter(r => /\d\d-\d\d/.test(r));
+  assert.deepEqual(withDate, [], 'дата снова повторяется в каждой строке');
+});
+
+test('дневник трекинга прокручивается со своей шапкой', async () => {
+  const win = makeWindow({ base: BASE });
+  await win.loadTrack();
+  const html = win.__screenHtml('track');
+  assert.ok(html.includes('diarywrap'), 'нет обёртки прокрутки — шапка и даты уедут');
+  const wrap = html.slice(html.indexOf('diarywrap'));
+  assert.match(wrap.slice(0, 120), /<table class="diary"/, 'таблица не внутри обёртки');
+});
+
 test('демо-база наполнена: экраны проверяются не на пустоте', async () => {
   const d = await fetch(BASE + '/api/today').then(r => r.json());
   assert.ok((d.routines || []).length, 'в демо-базе нет рутин');

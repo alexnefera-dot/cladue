@@ -172,7 +172,8 @@ function diaryGrid(d) {
       return `<td class="cell ${v ? (bad ? 'bad' : 'on') : ''}" data-trcell="${mt.id}:${date}:bool:${v ? 1 : 0}">${v ? (bad ? '✗' : '✓') : ''}</td>`;
     return `<td class="cell num" data-trcell="${mt.id}:${date}:num:${v ?? ''}">${v ?? ''}</td>`;
   };
-  return `<table class="diary">
+  // обёртка со своей прокруткой: на ней держатся липкие шапка и колонка дат
+  return `<div class="diarywrap"><table class="diary">
     <tr><th style="text-align:left">Дата</th>${d.metrics.map(mt => `
       <th draggable="true" data-mcol="${mt.id}" title="тащи — поменять порядок · регресс/прогресс переключается в карточке колонки"><span class="ed ${mt.polarity === 'minus' ? 'badname' : ''}" data-trren="${mt.id}" title="клик — переименовать">${tresc(mt.name)}</span>${mt.unit ? `<br><span class="meta">${tresc(mt.unit)}</span>` : ''}
       <span class="rowbtn" data-trpol="${mt.id}:${mt.polarity ?? 'plus'}" title="${mt.polarity === 'minus' ? 'это регресс — клик: сделать прогрессом' : 'это прогресс — клик: сделать регрессом'}">${mt.polarity === 'minus' ? '📉' : '📈'}</span>
@@ -184,7 +185,7 @@ function diaryGrid(d) {
         <td class="num">${date === days[0] ? '<b>сегодня</b>' : `${String(dt.getDate()).padStart(2, '0')}.${String(dt.getMonth() + 1).padStart(2, '0')} ${WDS[dt.getDay()]}`}</td>
         ${d.metrics.map(mt => cell(mt, date)).join('')}</tr>`;
     }).join('')}
-  </table>`;
+  </table></div>`;
 }
 
 let trColDrag = null;

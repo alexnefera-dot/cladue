@@ -20,11 +20,13 @@ const TYPE_CLS = { task: 'ev-task', money: 'ev-money', step: 'ev-step', event: '
 const calIsMobile = () => window.matchMedia('(max-width: 768px)').matches;
 
 // одна строка ленты/повестки (переиспользуется в десктоп-повестке и мобильной агенде)
-function calRow(it) {
+// hideDate — строка стоит под заголовком дня, и дата в ней только мешает: остаётся время
+function calRow(it, hideDate) {
   const label = { task: ({ decision: 'решение', question: 'вопрос', idea: 'идея', worry: 'тревога', principle: 'принцип' }[it.kind] || 'задача'), money: it.okind === 'subscription' ? 'подписка' : 'платёж',
     step: 'шаг', event: it.recur === 'yearly' ? '🎂/год' : 'событие', practice: '◎ практика' }[it.type];
   return `<div class="task">
-    <span class="meta num" style="min-width:64px">${it.date.slice(5)}${it.time ? ' ' + it.time : ''}</span>
+    <span class="meta num" style="min-width:${hideDate ? 42 : 64}px">${
+      hideDate ? (it.time || '') : it.date.slice(5) + (it.time ? ' ' + it.time : '')}</span>
     ${it.type === 'task' ? `<span class="cb ${it.done ? 'done' : ''}" data-caltoggle="${it.id}"></span>` : ''}
     <span class="pill ${it.type === 'money' ? 'p1' : it.type === 'task' ? 'ok' : it.type === 'step' ? 'p2' : ''}">${label}</span>
     <span class="t ${it.done ? 'done' : ''}" ${it.type === 'task' ? `data-nid="${it.id}" style="cursor:pointer" title="открыть карточку"` : ''}>${cesc(it.title)}</span>
@@ -43,7 +45,23 @@ function calAgenda(byDate, today) {
     const isToday = date === today;
     return `<div class="card agday${isToday ? ' today' : ''}">
       <div class="agdate">${d.getDate()} ${MONTHS_SHORT[d.getMonth()]} · ${WD_SHORT[d.getDay()]}${isToday ? ' · сегодня' : ''}</div>
-      ${byDate[date].map(calRow).join('')}
+      ${byDate[date].map(it => calRow(it, true)).join('')}
+    </div>`;
+  }).join('');
+}
+
+// Повестка на десктопе: дата один раз заголовком дня. Раньше она повторялась в каждой
+// строке («12-15, 12-15, 12-15…») и читалась вместо самого дела.
+function calHorizon(items, today) {
+  if (!items.length) return '<div class="empty">впереди пусто — добавь событие или поставь сроки задачам</div>';
+  const byDate = {};
+  items.forEach(it => (byDate[it.date] ||= []).push(it));
+  return Object.keys(byDate).sort().map(date => {
+    const d = new Date(date + 'T00:00:00');
+    return `<div class="agrow${date === today ? ' today' : ''}">
+      <div class="agdate">${d.getDate()} ${MONTHS_SHORT[d.getMonth()]} · ${WD_SHORT[d.getDay()]}${
+        date === today ? ' · сегодня' : ''}</div>
+      ${byDate[date].map(it => calRow(it, true)).join('')}
     </div>`;
   }).join('');
 }
@@ -116,7 +134,7 @@ function renderCal() {
 
   ${mobile ? '' : `<div class="sec">Повестка · ближайшее</div>
   <div class="card">
-    ${horizon.map(calRow).join('') || '<div class="empty">впереди пусто — добавь событие или поставь сроки задачам</div>'}
+    ${calHorizon(horizon, today)}
   </div>`}
   <div class="footer-hint">Клик по задаче — её карточка в списке. «✓» у задачи в повестке — выполнено (отметка уйдёт в список и цель). Платёж «✓» — сдвинуть на период.</div>`;
   bindCal();

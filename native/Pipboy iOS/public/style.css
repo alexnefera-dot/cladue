@@ -782,3 +782,16 @@ select.sphsel{font:12px var(--sans);border:1px solid var(--green-dim);border-rad
 .psmeta > span + span::before{content:"·";margin-right:7px;color:var(--line2)}
 .psmeta .ed,.psmeta .pscat{cursor:pointer;border-bottom:1px dashed var(--line2);color:var(--muted)}
 .psmeta .ed:hover,.psmeta .pscat:hover{color:var(--green);border-bottom-color:var(--green-dim)}
+/* Повестка: день — заголовком, строки под ним без повтора даты */
+.agrow{padding:4px 0 2px}
+.agrow + .agrow{border-top:1px solid var(--line);margin-top:4px;padding-top:8px}
+.agrow .agdate{font:600 11px var(--mono);letter-spacing:.06em;color:var(--muted);margin-bottom:2px}
+.agrow.today .agdate{color:var(--green)}
+
+/* Трекинг: шапка и колонка дат не уезжают при прокрутке — иначе непонятно,
+   что это за число и за какой день */
+.diarywrap{overflow:auto;max-height:70vh}
+.diarywrap .diary th{position:sticky;top:0;background:var(--panel);z-index:2}
+.diarywrap .diary td:first-child{position:sticky;left:0;background:var(--panel);z-index:1}
+.diarywrap .diary tr.todayrow td:first-child{background:color-mix(in srgb, var(--green) 7%, var(--panel))}
+.diarywrap .diary th:first-child{left:0;z-index:3}
