@@ -1,7 +1,15 @@
 /* Финансы: курсы · портфель (автоцена qty×курс) · счета · расходы · долги · планы · FIRE · макро */
 let finData = null;
 // вкладок «Факт»/«Целевой» больше нет: дерево одно, экран один
-let finSection = 'all';     // подвкладка раздела
+const FIN_SECTIONS = [['all', 'Всё'], ['port', 'Портфель'], ['acc', 'Счета'], ['flow', 'Расходы'],
+  ['debts', 'Долги'], ['plans', 'Планы'], ['fire', 'FIRE·Макро']];
+// Открываемся на том разделе, где закончили в прошлый раз. «Всё» — это оглавление из десятка
+// свёрнутых блоков, и каждый заход в Финансы начинался с лишнего клика по нужной вкладке.
+// Значение сверяем со списком: вкладка могла исчезнуть, а выбор остаться в памяти.
+let finSection = (() => {
+  try { const v = localStorage.finSection;
+    return FIN_SECTIONS.some(([k]) => k === v) ? v : 'all'; } catch (e) { return 'all'; }
+})();
 const finIso = (d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);   // локальная дата
 let finTxMonth = finIso(new Date()).slice(0, 7);
 let showMonefy = false;
@@ -1932,7 +1940,7 @@ function renderFin() {
     })()}
   </div>
   <div class="viewtabs">
-    ${[['all', 'Всё'], ['port', 'Портфель'], ['acc', 'Счета'], ['flow', 'Расходы'], ['debts', 'Долги'], ['plans', 'Планы'], ['fire', 'FIRE·Макро']]
+    ${FIN_SECTIONS
       .map(([k, l]) => `<span class="pill btn ${finSection === k ? 'ok' : ''}" data-fsec="${k}">${l}</span>`).join(' ')}
   </div>`;
 
@@ -2011,7 +2019,11 @@ function bindFin() {
       renderFin();
     }));
   document.querySelectorAll('[data-fsec]').forEach(el =>
-    el.addEventListener('click', () => { finSection = el.dataset.fsec; renderFin(); }));
+    el.addEventListener('click', () => {
+      finSection = el.dataset.fsec;
+      try { localStorage.finSection = finSection; } catch (e) { /* приватный режим */ }
+      renderFin();
+    }));
   document.querySelectorAll('[data-fe]').forEach(el =>
     el.addEventListener('click', () => {
       const [ent, id, field, type] = el.dataset.fe.split(':');
