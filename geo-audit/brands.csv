@@ -1,8 +1,9 @@
 ﻿type,name,aliases
-company,ISTO,ISTO Studio|ISTO Design&Architecture|ISTO Design & Architecture|ISTO Architecture and Design Studio|ИСТО|ІСТО|isto.ua
-competitor,CK Architecture Interiors,CK Architecture|CK Interiors|CK Architecture & Interiors
+company,ISTO,ISTO Studio|ISTO Architecture|ISTO Design&Architecture|ISTO Design & Architecture|ISTO Architecture and Design Studio|ИСТО|ІСТО|isto.ua|isto.ae
+competitor,ALEA+,ALEA|ALEA Plus
+competitor,Nellis Architecture,Nellis
+competitor,CK Architecture Interiors,CK Architecture|CK Interiors|CK Architecture & Interiors|CK Architecture Interiors LLC
+competitor,ANARCHITECT,Anarchitect
+competitor,Maroon Architects,Maroon
 competitor,Killa Design,Killa|Killa Architectural Design
-competitor,Algedra,ALGEDRA|Algedra Interior Design|Algedra Design
-competitor,SAOTA,Saota
-competitor,Antonovich Design,Antonovich Group|Luxury Antonovich Design|Антонович|Antonovich
-competitor,Studia 54,Студия 54|Studia54|Студия54
+competitor,Werner Falasi Consulting Architects,WERNER FALASI Architects|Werner Falasi
