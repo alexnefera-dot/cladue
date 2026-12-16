@@ -324,7 +324,9 @@ test('шапка: в капитале нет заморозки и семейн�
   vm.runInContext('finSection = "__none__"; finHide = false; finData = __d; finBuild = null', ctx);
   ctx.renderFin();
   const html = node.innerHTML.replace(/\u00a0/g, ' ');
-  const big = (html.match(/КАПИТАЛ<\/div>\s*<div class="bignum">([\s\S]*?)<\/div>/) || [])[1] || '';
+  // у плитки есть подпись «от чего считается», поэтому до числа идёт ещё и она
+  // \b тут не работает: кириллица для него не словесный символ — опираемся на «>» перед словом
+  const big = (html.match(/>КАПИТАЛ[\s\S]*?<div class="bignum">([\s\S]*?)<\/div>/) || [])[1] || '';
   assert.ok(big.includes('300 €'), 'капитал — только инвестиции и резерв');
   assert.ok(!big.includes('1 050'), 'в крупном числе шапки сумма со всем подряд');
   assert.ok(html.includes('вне капитала 500 €') && html.includes('всего 800 €'),
@@ -332,6 +334,30 @@ test('шапка: в капитале нет заморозки и семейн�
   assert.ok(html.includes('обязательства 250 €, чистыми 550 €'),
     'обязательства должны стоять отдельно от объёма, со справкой «чистыми»');
   assert.ok(html.includes('108 $'), 'валютный разрез должен считаться по капиталу');
+});
+
+// Плитки шапки — три числа из разных источников: остатки по счетам, капитал из портфеля
+// и его же валютный разрез. Раньше это было видно только тому, кто писал код:
+// «ПОЗИЦИИ · USD / EUR» не говорит, суммы это или доли.
+test('шапка: каждая плитка подписана, от чего считается', () => {
+  const ctx = loadFin();
+  const node = { addEventListener() {}, appendChild() {}, replaceWith() {}, focus() {},
+    classList: { add() {}, remove() {} }, dataset: {}, style: {}, innerHTML: '', value: '' };
+  ctx.document.getElementById = () => node;
+  ctx.__d = { ...DATA, accounts: [{ id: 1, name: 'Брокер', type: 'broker', currency: '€',
+    balance: 100, balance_updated_at: '2026-08-01', stale_days: 1 }], budgetItems: [], obligations: [] };
+  vm.runInContext('finSection = "__none__"; finHide = false; finData = __d; finBuild = null', ctx);
+  ctx.renderFin();
+  const html = node.innerHTML.replace(/\u00a0/g, ' ');
+  const tile = name => (html.split('<div class="card"').find(c => c.includes(name)) || '');
+
+  assert.match(tile('СЧЕТА'), /остатки по счетам/, 'не сказано, что в плитке счетов');
+  assert.match(tile('СЧЕТА'), /В капитал не входят/, 'не сказано главное: счета не в капитале');
+  assert.match(tile('КАПИТАЛ\n'), /инвестиции \+ резерв/, 'не сказано, из чего сложен капитал');
+  assert.match(tile('КАПИТАЛ ПО ВАЛЮТАМ'), /валюта позиций/, 'валютный разрез не подписан');
+  assert.ok(!html.includes('ПОЗИЦИИ · USD / EUR'), 'вернулась подпись, которая ничего не объясняет');
+  // счёт один — «1 счёт», а не «1 счетов»
+  assert.match(tile('СЧЕТА'), /1 счёт</, 'счета не склоняются');
 });
 
 test('счета: карточка сверху и итог в разделе считают одно и то же', () => {

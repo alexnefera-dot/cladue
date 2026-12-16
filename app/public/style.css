@@ -795,3 +795,6 @@ select.sphsel{font:12px var(--sans);border:1px solid var(--green-dim);border-rad
 .diarywrap .diary td:first-child{position:sticky;left:0;background:var(--panel);z-index:1}
 .diarywrap .diary tr.todayrow td:first-child{background:color-mix(in srgb, var(--green) 7%, var(--panel))}
 .diarywrap .diary th:first-child{left:0;z-index:3}
+/* Подпись в шапке плитки: от чего считается число — обычным шрифтом, тише названия */
+.tilefrom{text-transform:none;letter-spacing:0;font-size:11px;color:var(--muted);opacity:.85;
+  border-bottom:1px dotted var(--line2);cursor:help}

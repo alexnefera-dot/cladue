@@ -1193,6 +1193,17 @@ function catStack(rows, total, planTotal) {
 // Валютный разрез — тоже только по капиталу, иначе доля $ скачет от чужой квартиры.
 const SIDE_CAP = ['act', 'safe'];       // капитал: инвестиции и резерв
 const SIDE_OUT = ['use', 'frozen'];     // фиксируем, но в капитал не считаем
+// Шапка плитки: название и — тише, обычным шрифтом — от чего считается число.
+// «ПОЗИЦИИ · USD / EUR» читалось не сразу: непонятно, это доли, суммы или что-то третье.
+const tileHead = (name, from, tip) => `<div class="meta">${name}
+  <span class="tilefrom" title="${fesc(tip)}">· ${fesc(from)}</span></div>`;
+
+// «1 счёт · 2 счёта · 5 счетов»
+const finPlural = (n, [one, few, many]) => {
+  const a = Math.abs(n) % 100, b = a % 10;
+  return a > 10 && a < 20 ? many : b > 1 && b < 5 ? few : b === 1 ? one : many;
+};
+
 function capitalSplit(tree, rate) {
   const side = sideKey;
   const pick = ks => (tree || []).filter(n => ks.includes(side(n)));
@@ -1920,10 +1931,14 @@ function renderFin() {
     <span class="meta">${d.rates[0]?.updated_at ? 'обн. ' + d.rates[0].updated_at.slice(0, 16).replace('T', ' ') : 'курсы не загружались'}</span>
   </div>
   <div class="fingrid">
-    <div class="card"><div class="meta">СЧЕТА</div>
+    <div class="card">${tileHead('СЧЕТА', 'остатки по счетам',
+      'наличные, карты и депозиты — как ты их вписал. В капитал не входят: капитал считается по '
+      + 'портфелю. Если деньги со счёта должны быть капиталом, заведи их позицией в портфеле.')}
       <div class="bignum" style="font-size:16px">${accStr}</div>
-      <div class="meta">${d.accounts.length} счетов</div></div>
-    <div class="card"><div class="meta">КАПИТАЛ</div>
+      <div class="meta">${d.accounts.length} ${finPlural(d.accounts.length, ['счёт', 'счёта', 'счетов'])}</div></div>
+    <div class="card">${tileHead('КАПИТАЛ', 'инвестиции + резерв',
+      'сумма частей портфеля «инвестиции» и «резерв» по текущим курсам. Пользовательские вещи и '
+      + 'заморозка в капитал не входят, обязательства из него не вычитаются — они идут отдельной строкой.')}
       <div class="bignum">${cSum(capBy.capital)}</div>
       <div class="meta">${(capBy.outside > 0 || capBy.debts > 0) ? `вне капитала ${cOne(capBy.outside)} · всего ${cOne(capBy.all)}${capBy.debts ? ` · обязательства ${cOne(capBy.debts)}, чистыми ${cOne(capBy.net)}` : ''}`
         : (s.growth ? `прирост: ${s.growth.abs >= 0 ? '+' : ''}${fmt(s.growth.abs)} € (${s.growth.pct.toFixed(1)}%)` : '')}</div></div>
@@ -1934,7 +1949,8 @@ function renderFin() {
       const r = s.rate || d.rate || 1.08;
       const atRate = x => capBy.eur + capBy.usd / x;
       const sens = `при EURUSD ${r.toFixed(2)} капитал ${fmt(capBy.capital)} € · при ${(r * 1.1).toFixed(2)} — ${fmt(atRate(r * 1.1))} € · при ${(r * 0.9).toFixed(2)} — ${fmt(atRate(r * 0.9))} €`;
-      return `<div class="card" title="${sens}"><div class="meta">ПОЗИЦИИ · USD / EUR</div>
+      return `<div class="card">${tileHead('КАПИТАЛ ПО ВАЛЮТАМ', 'валюта позиций',
+        'тот же капитал, разложенный по валюте, в которой лежат позиции. ' + sens)}
       <div class="bignum">${`${fmt(capBy.usd)} $ <span style="font-size:14px;color:var(--muted)">· ${fmt(capBy.eur)} €</span>`}</div>
       <div class="meta">${`$ ${tot > 0 ? 100 - pe : 0}% · € ${pe}% капитала`}</div></div>`;
     })()}
