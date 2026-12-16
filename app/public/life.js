@@ -107,7 +107,7 @@ window.loadRoutines = async function () {
     <span class="pill btn ${localStorage.rtNotifyOn === '1' ? 'ok' : ''}" id="rtNotify">🔔 ${pbReminderBridge ? 'системные напоминания' : 'напоминания в браузере'}: ${localStorage.rtNotifyOn === '1' ? 'вкл' : 'выкл'}</span>
     <span class="meta">${pbReminderBridge ? 'рутины с ⏰ и события календаря со временем шлют системный пуш по времени — даже если окно закрыто' : 'рутина с ⏰ временем пришлёт уведомление, пока приложение открыто · в приложении будут системные пуши'}</span>
   </div></div>
-  <div class="footer-hint">Стрик 🔥 — подряд отмеченные дни. Тепловая карта и привязка к практикам — этап 4.</div>`;
+  <div class="footer-hint">Стрик 🔥 — подряд отмеченные дни.</div>`;
 
   document.querySelectorAll('#screen-routines [data-lfcheck]').forEach(el =>
     el.addEventListener('click', async () => { await lfApi.rCheck(+el.dataset.lfcheck); window.loadRoutines(); }));

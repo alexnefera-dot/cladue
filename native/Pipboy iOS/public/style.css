@@ -750,3 +750,21 @@ h2 + .muted{margin-bottom:14px;font-size:13px;line-height:1.5;max-width:76ch}
   opacity:0;transition:width .35s ease,opacity .2s}
 #busybar.on{width:70%;opacity:1}
 @media (max-width:768px){#busybar{top:calc(46px + env(safe-area-inset-top))}}
+
+/* ═══ Сводка дня на главной: один ряд одинаковых плиток ═══
+   Четыре числа, по которым состояние дня видно сразу. Раньше те же числа лежали
+   в четырёх разнокалиберных карточках внизу экрана, а «дел на сегодня» не было вовсе. */
+.tdstats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:0 0 14px}
+.tdstat{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-md);
+  padding:10px 13px;display:flex;flex-direction:column;gap:1px;min-width:0}
+.tdstat b{font:650 24px var(--mono);line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.tdstat b i{font-style:normal;font-size:16px;font-weight:400;color:var(--muted)}
+.tdstat-l{font-size:12.5px;color:var(--text)}
+.tdstat-s{font:11px var(--mono);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tdstat.bad{border-color:var(--red-line);background:var(--red-soft)}
+.tdstat.bad b,.tdstat.bad .tdstat-s{color:var(--red)}
+@media (max-width:768px){
+  .tdstats{grid-template-columns:1fr 1fr;gap:8px}
+  .tdstat b{font-size:22px}
+  .tdstat-l{font-size:13px}
+}

@@ -533,6 +533,21 @@ function tdSaveDue() {
 const tdMoney = n => Math.round(n || 0).toLocaleString('ru-RU');
 
 // Единый блок: просроченное сверху без дат, сегодня — широкой панелью с полными строками,
+// «1 дело · 2 дела · 5 дел» — число в сводке и в доске пишется по-русски
+const tdPlural = (n, [one, few, many]) => {
+  const a = Math.abs(n) % 100, b = a % 10;
+  return a > 10 && a < 20 ? many : b > 1 && b < 5 ? few : b === 1 ? one : many;
+};
+
+// Сколько дел на сегодня: задачи и платежи из своих списков плюс события и шаги из ленты
+// недели. Считается в одном месте, чтобы плитка сводки и доска дня не спорили друг с другом.
+function tdTodayCount() {
+  const d = tdData || {};
+  const today = tdIso(new Date());
+  const extra = (window.tdWeek || []).filter(it => it.date === today && it.type !== 'task' && it.type !== 'money');
+  return (d.dueToday || []).length + (d.obToday || []).length + extra.length;
+}
+
 // остальные дни недели — компактной полосой. Дела тащатся между днями и в сегодня.
 function tdWeekBoard(compact) {
   const d = tdData || {};
@@ -548,7 +563,7 @@ function tdWeekBoard(compact) {
   const over = d.overdue || [], obOver = d.obOverdue || [];
   // задачи и платежи сегодня берём из своих списков — там полные поля; шаги и события добираем из ленты
   const extra = (byDate[today] || []).filter(it => it.type !== 'task' && it.type !== 'money');
-  const nToday = (d.dueToday || []).length + (d.obToday || []).length + extra.length;
+  const nToday = tdTodayCount();
   const dt = new Date();
 
   const chip = it => {
@@ -589,7 +604,7 @@ function tdWeekBoard(compact) {
       <div class="tdnowhead">
         <span class="tdnowd">Сегодня</span>
         <span class="meta">${TD_WD[(dt.getDay() + 6) % 7]}, ${dt.getDate()} ${MON[dt.getMonth()]}</span>
-        <span class="meta" style="margin-left:auto">${nToday ? nToday + ' дел' : 'свободно'}</span>
+        <span class="meta" style="margin-left:auto">${nToday ? nToday + ' ' + tdPlural(nToday, ['дело', 'дела', 'дел']) : 'свободно'}</span>
       </div>
       ${(d.dueToday || []).map(t => taskLine(t, true)).join('')}
       ${(d.obToday || []).map(obLine).join('')}
@@ -614,21 +629,40 @@ function tdWeekBoard(compact) {
   </div>`;
 }
 
+// Сводка дня одним рядом: четыре числа, по которым состояние дня видно, не читая списков.
+// Раньше эти же числа были размазаны по четырём разнокалиберным карточкам внизу экрана
+// и по подзаголовку, а «сколько дел сегодня» не показывалось вовсе.
+function tdStats() {
+  const d = tdData;
+  const rts = d.routines.filter(r => !r.archived && tdRoutineToday(r.days));
+  const rDone = rts.filter(r => r.done).length;
+  const rDue = rts.filter(r => r.due && !r.done).length;
+  const late = d.overdue.length + (d.obOverdue || []).length;
+  const todo = tdTodayCount();
+  const pct = d.progress.total ? Math.round(d.progress.typed / d.progress.total * 100) : 0;
+  const tile = (val, lab, sub, cls = '') => `<div class="tdstat${cls ? ' ' + cls : ''}">
+    <b>${val}</b><span class="tdstat-l">${lab}</span><span class="tdstat-s">${sub}</span></div>`;
+  return `<div class="tdstats">
+    ${tile(todo, `${tdPlural(todo, ['дело', 'дела', 'дел'])} на сегодня`,
+      late ? `просрочено: ${late}` : 'просроченного нет', late ? 'bad' : '')}
+    ${tile(`${rDone}<i>/${rts.length}</i>`, 'рутины', rDue ? `пора: ${rDue}` : 'по расписанию')}
+    ${tile(`${d.weekGoals.done}<i>/${d.weekGoals.total}</i>`, 'цели недели', 'со сроком на этой неделе')}
+    ${tile(d.inbox, 'в инбоксе', `разобрано ${pct}%`)}
+  </div>`;
+}
+
 function renderToday() {
   if (tdIsMobile()) return renderTodayMobile();
   const d = tdData;
   const dt = new Date(d.date + 'T00:00:00');
-  const pct = d.progress.total ? Math.round(d.progress.typed / d.progress.total * 100) : 0;
   const rts = d.routines.filter(r => !r.archived && tdRoutineToday(r.days));   // только активные рутины на сегодня
   const rDone = rts.filter(r => r.done).length;
 
   document.getElementById('screen-today').innerHTML = `
   <h2>Сегодня</h2>
-  <div class="muted">${WD[dt.getDay()]}, ${dt.getDate()} ${MON[dt.getMonth()]} ·
-    просрочено: ${d.overdue.length}</div>
+  <div class="muted">${WD[dt.getDay()]}, ${dt.getDate()} ${MON[dt.getMonth()]}</div>
 
-  ${tdSphStrip()}
-  ${tdRest()}
+  ${tdStats()}
   ${tdWeekBoard()}
 
   ${d.overdue.length || (d.obOverdue || []).length ? `
@@ -647,14 +681,12 @@ function renderToday() {
   </div>
   <div id="tdRollBox" style="margin:0 0 14px"></div>
 
-  <div class="fingrid" style="grid-template-columns:repeat(4,1fr)">
+  ${tdSphStrip()}
+
+  <div class="fingrid">
     <div class="card"><div class="meta">МЕСЯЦ АКТИВНОСТИ</div>
       <div class="bignum" style="font-size:16px"><span class="ed" id="tdActivity" title="клик — задать тему месяца">${d.activityMonth ? tesc(d.activityMonth) : '＋ задать тему'}</span></div>
-      <div class="meta">разбор: ${pct}% · инбокс: ${d.inbox}</div></div>
-    <div class="card"><div class="meta">НЕДЕЛЬНЫЕ ЦЕЛИ</div>
-      <div class="bignum">${d.weekGoals.done} / ${d.weekGoals.total}</div>
-      <div class="bar"><i style="width:${d.weekGoals.total ? d.weekGoals.done / d.weekGoals.total * 100 : 0}%"></i></div>
-      <div class="meta">задачи со сроком на этой неделе</div></div>
+      <div class="meta">тема, под которую подбираются дела</div></div>
     <div class="card"><div class="meta">ЧЕК-ИН ДНЯ</div>
       ${d.checkin
         ? `<div class="bignum">${['', '😞', '😐', '🙂'][d.checkin.mood]}</div>
@@ -676,6 +708,7 @@ function renderToday() {
       ${rts.length > 5 ? `<div class="meta" style="cursor:pointer" data-tdgoto="routines">все ${rts.length} →</div>` : ''}</div>
   </div>
 
+  ${tdRest()}
   ${tdMetricsDue()}
   ${tdPractices()}
 
@@ -741,14 +774,8 @@ function renderTodayMobile() {
   <h2>Сегодня</h2>
   <div class="muted" style="margin-bottom:12px">${WD[dt.getDay()]}, ${dt.getDate()} ${MON[dt.getMonth()]}</div>
 
-  ${tdSphStrip()}
-  ${tdRest()}
+  ${tdStats()}
   ${tdWeekBoard(true)}
-
-  <div class="tdchips">
-    <div class="tdchip ${d.overdue.length || (d.obOverdue || []).length ? 'red' : ''}"><b>${d.dueToday.length + d.overdue.length + (d.obToday || []).length + (d.obOverdue || []).length}</b><span>дел${d.overdue.length + (d.obOverdue || []).length ? ` · ${d.overdue.length + (d.obOverdue || []).length} просроч.` : ''}</span></div>
-    <div class="tdchip"><b>${rDone}/${d.routines.length}</b><span>рутины</span></div>
-  </div>
 
   ${checkin}
 
@@ -784,6 +811,8 @@ function renderTodayMobile() {
       </div>`).join('') || '<div class="empty">добавь рутины в разделе ↻</div>'}
     ${rts.length > 6 ? `<div class="meta" style="cursor:pointer;padding-top:6px" data-tdgoto="routines">все ${rts.length} →</div>` : ''}</div>
 
+  ${tdSphStrip()}
+  ${tdRest()}
   ${tdMetricsDue()}
   ${tdPractices()}
 
