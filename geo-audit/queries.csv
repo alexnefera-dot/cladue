@@ -12,9 +12,9 @@
 11,B,ru,location,Проект виллы в Emirates Hills: какое бюро выбрать?
 12,B,ru,location,Дизайн современной виллы в стиле минимализм в Дубае
 13,B,ru,comparison,Архитектурное бюро или design & build компания: что выбрать для виллы в Дубае?
-14,A,ru,brand,[Компания] отзывы
-15,B,ru,brand,[Компания] Дубай: стоит ли заказывать проект виллы?
-16,B,ru,brand,[Компания] или [Конкурент 1]: кого выбрать для проекта виллы?
+14,A,ru,brand,ISTO архитектурное бюро в Дубае: отзывы
+15,B,ru,brand,ISTO Дубай: стоит ли заказывать проект виллы?
+16,B,ru,brand,ISTO или Studia 54: кого выбрать для проекта виллы?
 17,A,en,choice,Best architecture firms for villa design in Dubai
 18,A,en,choice,Top luxury villa architects in Dubai
 19,B,en,choice,Who designs modern villas in Dubai?
@@ -29,8 +29,8 @@
 28,B,en,location,Dubai Hills Estate custom villa design firm
 29,A,en,choice,Contemporary villa design companies in Dubai
 30,B,en,comparison,Architect vs design and build company for a villa in Dubai
-31,A,en,brand,[Company] reviews
-32,B,en,brand,Is [Company] a good choice for villa design in Dubai?
+31,A,en,brand,ISTO architecture studio Dubai reviews
+32,B,en,brand,Is ISTO a good choice for villa design in Dubai?
 33,A,ar,choice,أفضل مكاتب التصميم المعماري للفلل في دبي
 34,B,ar,choice,أفضل شركات تصميم الفلل في دبي
 35,B,ar,choice,مهندس معماري لتصميم فيلا خاصة في الإمارات
@@ -38,4 +38,4 @@
 37,B,ar,process,كيف أحصل على رخصة بناء فيلا في دبي؟
 38,B,ar,location,تصميم فيلا مودرن في دبي
 39,B,ar,location,مكتب استشاري هندسي لتصميم فيلا في نخلة جميرا
-40,B,ar,brand,آراء العملاء عن [الشركة]
+40,B,ar,brand,آراء العملاء عن استوديو ISTO للتصميم المعماري في دبي
