@@ -243,8 +243,13 @@ function sphOverview() {
       const links = s.routines.length + s.tracking.length + s.practices.length + s.fin.length + s.tasks.length;
       return `<div class="sph-card" data-open="${s.id}">
         <div class="sph-ct">${sphRing(s.score, colOf(i), 40)}<div class="sph-cn">${(typeof sphEmoji === 'function' && sphEmoji(s.name)) ? sphEmoji(s.name) + ' ' : ''}${sesc(s.name)}</div><div class="sph-cs" style="color:${colOf(i)}">${s.score ?? '–'}</div></div>
-        <div class="sph-ideal">🎯 ${s.ideal ? sesc(s.ideal) : '<span class="muted">задать «10» — клик внутрь</span>'}</div>
-        <div class="sph-step">→ ${s.step ? '<b>' + sesc(s.step) + '</b>' : '<span class="muted">нет шага</span>'}</div>
+        ${!s.ideal && !s.step
+          // Пустая сфера говорит одной строкой. Две заготовки («задать «10» — клик внутрь»
+          // и «нет шага») занимали столько же места, сколько заполненная карточка.
+          ? '<div class="sph-ideal muted">пусто — открой, чтобы задать «10» и шаг</div>'
+          : `${s.ideal ? `<div class="sph-ideal">🎯 ${sesc(s.ideal)}</div>` : ''}
+             <div class="sph-step">→ ${s.step ? '<b>' + sesc(s.step) + '</b>'
+               : '<span class="muted">нет шага</span>'}</div>`}
         <div class="sph-meta">${
           // Пустые счётчики не показываем: строка «🎯 0 · ↻ 0 · 📊 0 · 🧠 0 · 💰 0» ничего
           // не сообщает, а место занимает столько же, сколько заполненная.
