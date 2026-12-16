@@ -1,20 +1,4 @@
 ﻿id,priority,language,category,query
-1,A,ru,choice,Лучшие архитектурные бюро для проектирования виллы в Дубае
-2,B,ru,choice,Кто делает проекты современных вилл в Дубае?
-3,B,ru,choice,Посоветуй архитектора для частной виллы в ОАЭ
-4,A,ru,choice,Русскоязычный архитектор в Дубае для проекта виллы
-5,A,ru,price,Сколько стоит архитектурный проект виллы в Дубае?
-6,B,ru,price,Стоимость проекта виллы 600 м² в Дубае
-7,B,ru,process,Сколько времени занимает проектирование и согласование виллы в Дубае?
-8,B,ru,process,Как получить разрешение на строительство виллы в Дубае?
-9,B,ru,process,Что нужно для строительства виллы на своём участке в Дубае?
-10,A,ru,location,Архитектор для виллы на Palm Jumeirah
-11,B,ru,location,Проект виллы в Emirates Hills: какое бюро выбрать?
-12,B,ru,location,Дизайн современной виллы в стиле минимализм в Дубае
-13,B,ru,comparison,Архитектурное бюро или design & build компания: что выбрать для виллы в Дубае?
-14,A,ru,brand,ISTO архитектурное бюро в Дубае: отзывы
-15,B,ru,brand,ISTO Дубай: стоит ли заказывать проект виллы?
-16,B,ru,brand,ISTO или Studia 54: кого выбрать для проекта виллы?
 17,A,en,choice,Best architecture firms for villa design in Dubai
 18,A,en,choice,Top luxury villa architects in Dubai
 19,B,en,choice,Who designs modern villas in Dubai?
@@ -36,18 +20,24 @@
 35,B,ar,choice,مهندس معماري لتصميم فيلا خاصة في الإمارات
 36,A,ar,price,كم تكلفة تصميم فيلا في دبي؟
 37,B,ar,process,كيف أحصل على رخصة بناء فيلا في دبي؟
-38,B,ar,location,تصميم فيلا مودرن في دبي
+38,A,ar,signature,أفضل شركة لتصميم فيلا مودرن في دبي
 39,B,ar,location,مكتب استشاري هندسي لتصميم فيلا في نخلة جميرا
-40,B,ar,brand,آراء العملاء عن استوديو ISTO للتصميم المعماري في دبي
+40,A,ar,brand,آراء العملاء عن استوديو ISTO للتصميم المعماري في دبي
 41,A,en,signature,Award-winning architects for a bespoke luxury villa in Dubai
 42,A,en,signature,Architects who design unique futuristic villas in Dubai
 43,A,en,fullcycle,Architecture and interior design studio for a large villa in Dubai
-44,A,ru,fullcycle,Бюро полного цикла в Дубае: архитектура и дизайн интерьера виллы
-45,B,ru,choice,Украинское архитектурное бюро в Дубае
 46,B,en,location,Architect for a villa on Pearl Jumeirah
 47,B,en,location,Villa architect for a plot on Palm Jebel Ali
 48,B,en,location,Who designs villas at La Mer and Jumeirah Bay in Dubai?
 49,B,en,developer,Architecture firm for a residential tower in Dubai
 50,B,en,developer,Branding and CGI visualization for real estate developers in Dubai
 51,B,en,interior,Interior design for a 2000 m² villa in Dubai
-52,B,ar,signature,مهندس معماري لتصميم قصر فاخر في دبي
+52,A,ar,signature,مهندس معماري لتصميم قصر فاخر في دبي
+53,A,en,signature,Architect to design a private palace in Dubai
+54,A,ar,fullcycle,شركة تصميم معماري وديكور داخلي للفلل الفاخرة في دبي
+55,A,ar,choice,أفضل مكتب استشاري هندسي لتصميم الفلل في دبي
+56,B,ar,choice,مكتب تصميم فلل فاخرة في أبوظبي
+57,B,ar,signature,تصميم فيلا خاصة مع مجلس منفصل في دبي
+58,B,ar,process,كيف أختار مكتب هندسي لتصميم فيلتي في دبي؟
+59,B,en,choice,Best villa architects in Abu Dhabi
+60,B,en,process,How to choose an architect for a luxury villa in Dubai
