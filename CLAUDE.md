@@ -13,6 +13,39 @@ This file provides guidance to Claude Code and other AI assistants working in th
 
 ---
 
+## Active project: GEO audit for ISTO (branch `claude/geo-audit`)
+
+Visibility audit of **ISTO Design & Architecture** (isto.ae, Dubai; Ukrainian studio, villas 1,000–4,000 m², architecture + interiors + design supervision, no construction) in AI answers and Google search. Client markets: **Arabic- and English-speaking** customers in the UAE. Russian-speaking clients are NOT a target — do not add Russian queries.
+
+The user speaks Russian: write user-facing docs and replies in Russian.
+
+Read first: `geo-audit/README.md`, `isto-strategy.md`, `competitors.md`, `round-1-findings.md`.
+
+### Data and scripts
+
+| What | Where |
+|------|-------|
+| Queries (42: 28 EN, 14 AR; `priority=A` = 16 main) | `geo-audit/queries.csv` |
+| Client + competitor names/aliases for AI answers | `geo-audit/brands.csv` |
+| AI answer measurements (ChatGPT, round 1 = 16 Dec 2026) | `geo-audit/results.csv` |
+| AI answer report | `python3 geo-audit/geo-report.py` → `geo-audit/report.md` |
+| Google SERP from Dubai via XMLStock | `python3 geo-audit/serp/xmlstock-serp.py` |
+| Domains of client, competitors, directories for SERP matching | `geo-audit/serp/domains.csv` |
+| SERP parser tests | `python3 geo-audit/serp/test-xmlstock-serp.py` |
+
+Python 3.8+, standard library only — do not add dependencies.
+
+### Next task: run Google SERP via XMLStock
+
+1. `cp geo-audit/.env.example geo-audit/.env`; the user fills `XMLSTOCK_USER` and `XMLSTOCK_KEY` themselves. Never print, log or commit the key.
+2. Open the user's XMLStock docs (ask for the link) and set `XMLSTOCK_URL` and region params for Dubai / UAE in `XMLSTOCK_EXTRA` (Google domain `.ae`, location Dubai, desktop, depth 20+). Use `XMLSTOCK_EXTRA_AR` for Arabic interface/language on Arabic queries.
+3. `cd geo-audit && python3 serp/xmlstock-serp.py --dry-run --only 17` — check the URL (key is masked).
+4. `python3 serp/xmlstock-serp.py --only 17` — inspect `serp/raw/<date>/17-en.xml`. The parser expects Yandex.XML-style `doc/url/title`; if the format differs, adapt `parse_serp()` and its test.
+5. `python3 serp/xmlstock-serp.py` for all queries, then commit `serp/results-<date>.csv` and `serp/report-<date>.md` (raw XML stays out of git).
+6. Summarize for the user in Russian: where ISTO ranks, which competitors and directories hold the top, how this compares with the ChatGPT results in `results.csv`.
+
+---
+
 ## Project Structure
 
 ```
