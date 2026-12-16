@@ -1,6 +1,8 @@
 ﻿type,name,aliases
 company,[Компания],
-competitor,[Конкурент 1],
-competitor,[Конкурент 2],
-competitor,[Конкурент 3],
-competitor,[Конкурент 4],
+competitor,CK Architecture Interiors,CK Architecture|CK Interiors|CK Architecture & Interiors
+competitor,Killa Design,Killa|Killa Architectural Design
+competitor,Algedra,ALGEDRA|Algedra Interior Design|Algedra Design
+competitor,SAOTA,Saota
+competitor,Antonovich Design,Antonovich Group|Luxury Antonovich Design|Антонович|Antonovich
+competitor,Studia 54,Студия 54|Studia54|Студия54
