@@ -145,11 +145,14 @@ const SIDE_NEXT = {
   safe: ['use', 'в пользовательские активы — вещи, которыми пользуешься'],
   use: ['frozen', 'в замороженные — вне оборота и вне капитала'],
   frozen: ['debt', 'в обязательства — вне капитала'],
-  debt: ['act', 'вернуть в инвестиции'],
+  debt: ['fam', 'в семью — портфель близкого, не мои деньги'],
+  fam: ['act', 'вернуть в инвестиции'],
 };
 // Старые значения (до переименования) читаем как новые: база мигрирует при сборке,
 // а фронт приезжает раньше неё — иначе блоки на день-другой уехали бы в «инвестиции».
-const SIDE_OLD = { pas: 'use', fam: 'debt' };
+// «fam» когда-то означал обязательства; миграция side_rename_v1 переписала такие строки
+// в «debt» ещё при сборке, поэтому имя свободно и означает теперь семейные портфели.
+const SIDE_OLD = { pas: 'use' };
 const sideKey = n => { const k = n.side || (n.passive ? 'pas' : 'act'); return SIDE_OLD[k] || k; };
 function sideBtn(it) {
   const cur = sideKey(it), [, hint] = SIDE_NEXT[cur];
@@ -160,6 +163,19 @@ function sideBtn(it) {
 // нечего — позиция закрыта, и недобор по ней не должен мозолить глаза.
 const lockBtn = it => `<span class="rowbtn${it.closed ? ' on' : ''}" data-fclosed="${it.id}:${it.closed ? 1 : 0}"
   title="${it.closed ? 'открыть: цель снова задаётся руками' : 'закрыть позицию: цель = текущей сумме, отклонение ноль'}">${it.closed ? '🔒' : '🔓'}</span>`;
+
+// Новый блок сразу в нужной части. Сборка приложения бывает старее этой правки: тогда
+// бэкенд не знает стороны и молча кладёт блок в инвестиции — так и жила кнопка
+// «＋ в пассивы», отправлявшая сторону, которой в бэкенде нет. Поэтому читаем, куда блок
+// попал на самом деле, и при расхождении дописываем сторону патчем: патч стороны
+// значение не проверяет и работает на любой сборке.
+async function addTgtBlock(name, side) {
+  await finApi.add('tgt', { kind: 'block', parent_id: null, name, side });
+  if (side === 'act') return;
+  const roots = (await finApi.list())?.targetPortfolio || [];
+  const made = roots.filter(n => (n.name || '').trim() === name).pop();
+  if (made && sideKey(made) !== side) await finApi.patch('tgt', made.id, { side });
+}
 
 function portRows(it, depth, ctx) {
   const target = true;   // экран один
@@ -184,7 +200,10 @@ function portRows(it, depth, ctx) {
     // перескакивала, и по строке нельзя было понять, процент от чего.
     // Рамка, совпавшая с частью (единственный блок, единственный раздел в нём), дала бы два
     // одинаковых числа подряд — это и выглядело «странным процентом». Тогда печатаем одно.
-    const ownFrame = (base, whole) => base > 0 && Math.abs(base - (whole || 0)) >= 0.5;
+    // Рамка имеет смысл, только если у неё есть сумма: у частей вне объёма (обязательства,
+    // семья) «всего» равно нулю, и без проверки доля считалась делением на ноль —
+    // в строке стояло «Infinity%».
+    const ownFrame = (base, whole) => base > 0 && whole > 0 && Math.abs(base - whole) >= 0.5;
     const sharePart = ctx?.total > 0 && it.eur > 0 ? it.eur / ctx.total * 100 : null;
     const shareIn = depth > 0 && ownFrame(ctx?.parentEur, ctx?.total) && it.eur > 0 ? it.eur / ctx.parentEur * 100 : null;
     // Третья рамка — весь портфель: то же число, что в строке «ВСЕГО». Показываем, только
@@ -563,11 +582,14 @@ function secPortfolio(d, s) {
   const safes = tree.filter(n => sideOf(n) === 'safe');
   const pass = tree.filter(n => sideOf(n) === 'use');
   const froz = tree.filter(n => sideOf(n) === 'frozen');
-  const fams = tree.filter(n => sideOf(n) === 'debt');
-  const split = safes.length > 0 || pass.length > 0 || froz.length > 0 || fams.length > 0;
+  const debtsN = tree.filter(n => sideOf(n) === 'debt');
+  // Семья — портфели близких: их собираем здесь же, но это не мои деньги. Ни в капитал,
+  // ни в «весь объём», ни в доли они не входят — у части своя арифметика, как у обязательств.
+  const fams = tree.filter(n => sideOf(n) === 'fam');
+  const split = safes.length > 0 || pass.length > 0 || froz.length > 0 || debtsN.length > 0 || fams.length > 0;
   const sumEur = ns => ns.reduce((a, b) => a + (b.eur || 0), 0);
   const actTotal = sumEur(acts), safeTotal = sumEur(safes), pasTotal = sumEur(pass);
-  const frozTotal = sumEur(froz), famTotal = sumEur(fams);
+  const frozTotal = sumEur(froz), debtTotal = sumEur(debtsN), famTotal = sumEur(fams);
   // Капитал — только то, что работает или держится про запас: инвестиции и резерв.
   // Вещи, заморозка и долги фиксируются внизу таблицы и в капитал не идут.
   const rootTotal = tgt ? actTotal + safeTotal : s.portfolioTotal;
@@ -575,7 +597,7 @@ function secPortfolio(d, s) {
   // не входят и не вычитаются: они живут отдельной строкой и ни в один итог не лезут.
   // Чистыми (за вычетом долгов) показываем справкой под итогом, чтобы цифра не пропала.
   const allTotal = rootTotal + pasTotal + frozTotal;
-  const netTotal = allTotal - famTotal;
+  const netTotal = allTotal - debtTotal;
   // Цель узла задаётся долей ИЛИ суммой: закреплено то поле, что заполнено, второе выводится.
   // Если своей цели нет — берём сумму вложенных. Бэкенд (calcNode) для узлов с детьми всегда
   // отдаёт сумму и собственное target_value игнорирует, поэтому считаем здесь.
@@ -605,11 +627,13 @@ function secPortfolio(d, s) {
     safes.forEach(n => setPlan(n, safeTotal));
     pass.forEach(n => setPlan(n, pasTotal));
     froz.forEach(n => setPlan(n, frozTotal));
+    debtsN.forEach(n => setPlan(n, debtTotal));
     fams.forEach(n => setPlan(n, famTotal));
   }
   const sumPlan = ns => ns.reduce((a, b) => a + (b.planEur || 0), 0);
   const actPlan = tgt ? sumPlan(acts) : 0, safePlan = tgt ? sumPlan(safes) : 0;
-  const pasPlan = tgt ? sumPlan(pass) : 0, frozPlan = tgt ? sumPlan(froz) : 0, famPlan = tgt ? sumPlan(fams) : 0;
+  const pasPlan = tgt ? sumPlan(pass) : 0, frozPlan = tgt ? sumPlan(froz) : 0;
+  const debtPlan = tgt ? sumPlan(debtsN) : 0, famPlan = tgt ? sumPlan(fams) : 0;
   const planTotal = actPlan + safePlan;   // цель по капиталу: инвестиции и резерв
   // Мониторинг: один и тот же вопрос «сколько чего» в трёх разрезах.
   // Блоки — своя схема пользователя (защита/рост/развитие), по ней и проваливаемся вглубь;
@@ -618,7 +642,8 @@ function secPortfolio(d, s) {
   // диаграмме нечестно — доли получились бы от чужого тотала.
   const monSide = split ? (localStorage.monSide ?? 'act') : 'all';
   const monBy = { act: [acts, actTotal, actPlan], safe: [safes, safeTotal, safePlan],
-    use: [pass, pasTotal, pasPlan], frozen: [froz, frozTotal, frozPlan], debt: [fams, famTotal, famPlan],
+    use: [pass, pasTotal, pasPlan], frozen: [froz, frozTotal, frozPlan], debt: [debtsN, debtTotal, debtPlan],
+    fam: [fams, famTotal, famPlan],
     all: [[...acts, ...safes], rootTotal, planTotal] };
   const [monTree, monRoot, monRootPlan] = monBy[monSide] || monBy.all;
   const findKid = (ns, id) => (ns || []).find(n => n.id === id);
@@ -697,7 +722,7 @@ function secPortfolio(d, s) {
     const byId = {};
     const mapIds = (ns, pre, side) => (ns || []).forEach(n => { const p = pre + '/' + (n.name || '').trim().toLowerCase(); byId[n.id] = { path: p, name: n.name, cur: n.currency ?? '€', side }; mapIds(n.children, p, side); });
     mapIds(acts, '', 'act'); mapIds(safes, '', 'safe'); mapIds(pass, '', 'use');
-    mapIds(froz, '', 'frozen'); mapIds(fams, '', 'debt');
+    mapIds(froz, '', 'frozen'); mapIds(debtsN, '', 'debt'); mapIds(fams, '', 'fam');
     const rate = s.rate || d.rate || 1.08;   // курс лежит в summary (s.rate), не в d
     rctx.rate = rate;                        // нужен строкам: суммы показываем в валюте позиции
     const inCur = (eur, cur) => cur === '$' ? eur * rate : eur;   // amount хранится в €, показываем в валюте стороны
@@ -736,11 +761,14 @@ function secPortfolio(d, s) {
        { key: 'safe', title: 'РЕЗЕРВ · ПОДУШКА', hint: 'неприкосновенный запас', nodes: safes, now: safeTotal, plan: safePlan },
        { key: 'use', title: 'ПОЛЬЗОВАТЕЛЬСКИЕ АКТИВЫ', hint: 'вещи, которыми пользуешься', nodes: pass, now: pasTotal, plan: pasPlan, off: true },
        { key: 'frozen', title: 'ЗАМОРОЖЕННЫЕ АКТИВЫ', hint: 'вне оборота, в капитал не идут', nodes: froz, now: frozTotal, plan: frozPlan, off: true },
-       { key: 'debt', title: 'ОБЯЗАТЕЛЬСТВА · ДОЛГИ', hint: 'вне капитала', nodes: fams, now: famTotal, plan: famPlan, off: true }]
+       { key: 'debt', title: 'ОБЯЗАТЕЛЬСТВА · ДОЛГИ', hint: 'вне капитала', nodes: debtsN, now: debtTotal, plan: debtPlan, off: true },
+       { key: 'fam', title: 'СЕМЬЯ', hint: 'портфели близких — не мои деньги', nodes: fams, now: famTotal, plan: famPlan, off: true }]
       .filter(p => p.nodes.length)
     : [{ key: 'act', title: '', hint: '', nodes: acts, now: actTotal, plan: actPlan }];
   const partNet = ns => ns.reduce((a, n) => a + (rctx.netByPath?.['/' + (n.name || '').trim().toLowerCase()] || 0), 0);
-  const allNet = partNet(tree.filter(n => sideOf(n) !== 'debt'));   // переносы по объёму, без обязательств
+  // Вне объёма: обязательства (чужие деньги, которые я должен) и семья (не мои деньги вовсе).
+  // Ни в итог, ни в цель, ни в доли эти части не входят — у каждой своя арифметика.
+  const allNet = partNet(tree.filter(n => !OUT_VOL.includes(sideOf(n))));
   const allPlan = planTotal + pasPlan + frozPlan;   // цель по всему объёму: без обязательств, как и сумма
   const capParts = [acts.length, safes.length].filter(Boolean).length;   // из чего сложен капитал
   // Сколько цели наберётся в части без этого узла. Нужно, чтобы вписанная доля в целевой
@@ -755,7 +783,7 @@ function secPortfolio(d, s) {
   // Рамка самого верхнего уровня — часть портфеля: доли блоков считаются от неё,
   // и её имя подставляется в подсказки, чтобы «процент от чего» читался со строки.
   const partCtx = p => ({ ...rctx, total: p.now, planTotal: p.plan, parentEur: p.now, partTitle: p.title,
-    allTotal: p.key === 'debt' ? 0 : allTotal,   // обязательства не входят в объём — доли «всего» у них нет
+    allTotal: OUT_VOL.includes(p.key) ? 0 : allTotal,   // вне объёма — доли «всего» нет
     planWithout: id => planWithout(p.nodes, id) });
   // Шапка части — та же сетка колонок, что у строк: суммы стоят под своими заголовками
   const partHead = p => {
@@ -766,12 +794,12 @@ function secPortfolio(d, s) {
     // портфеля: доля капитала для вещей и долгов смысла не имеет.
     // Знаменатель у всех частей один — весь объём: так доли складываются в 100% и их
     // можно сравнивать между собой. У обязательств доли нет: они не входят в объём.
-    const share = p.key !== 'debt' && allTotal > 0 && Math.abs(allTotal - p.now) >= 0.5
+    const share = !OUT_VOL.includes(p.key) && allTotal > 0 && Math.abs(allTotal - p.now) >= 0.5
       ? `<span class="sub" title="доля во всём объёме (капитал + вещи + заморозка) — ${fmt(allTotal)} €">${
           (p.now / allTotal * 100).toFixed(1)}% всего</span>` : '';
     // Та же доля в колонке цели: какую часть всей цели занимает эта. Читается вместе
     // с долей «сейчас» — видно, куда перекос: в том, что есть, или в том, что планируешь.
-    const planShare = p.key !== 'debt' && p.plan > 0 && allPlan > 0 && Math.abs(allPlan - p.plan) >= 0.5
+    const planShare = !OUT_VOL.includes(p.key) && p.plan > 0 && allPlan > 0 && Math.abs(allPlan - p.plan) >= 0.5
       ? `<span class="sub" title="доля в общей цели — ${fmt(allPlan)} €">${
           (p.plan / allPlan * 100).toFixed(1)}% цели</span>` : '';
     return `<tr class="parthead${p.off ? ' partoff' : ''}"><td class="pname">${fesc(p.title)}
@@ -830,11 +858,15 @@ function secPortfolio(d, s) {
         // Итог по всем частям. Раньше строка показывала два числа без объяснения, и было
         // непонятно, что в них сложено — особенно в цели, где к капиталу прибавлены вещи
         // с заморозкой и вычтены долги. Теперь это написано прямо.
-        const partsNow = parts.filter(x => x.key !== 'debt')
+        const partsNow = parts.filter(x => !OUT_VOL.includes(x.key))
           .map(x => `${x.title.toLowerCase()} ${fmt(x.now)}`).join(' + ');
+        const aside = [debtTotal > 0 ? `обязательства ${fmt(debtTotal)} €` : '',
+          famTotal > 0 ? `семья ${fmt(famTotal)} €` : ''].filter(Boolean);
         return `<tr class="partall"><td class="pname">ВСЕГО
             <span class="meta" title="${fesc(partsNow)}">капитал + пользовательские + замороженные${
-              famTotal > 0 ? ` · обязательства ${fmt(famTotal)} € сюда не входят, чистыми ${fmt(netTotal)} €` : ''}</span></td>
+              // обязательства и семья в итог не входят: первые я должен, вторые не мои вовсе
+              aside.length ? ` · вне итога: ${aside.join(', ')}` : ''}${
+              debtTotal > 0 ? ` · чистыми ${fmt(netTotal)} €` : ''}</span></td>
           <td></td><td></td>
           <td class="r num now sep" title="${cAlt(allTotal)}">${cSum(allTotal)}</td>
           <td class="r num became">${allNet === 0 ? `<span class="quiet">${cOne(allTotal)}</span>`
@@ -845,8 +877,9 @@ function secPortfolio(d, s) {
       })() : ''}
     </table>`}
     ${tgt ? `<div class="task finadd" style="margin-top:6px"><input id="tgt_block" placeholder="новый блок целевого" style="flex:1">
-        <span class="pill btn ok" data-tgtadd="block:">＋ блок</span>
-        <span class="pill btn" data-tgtadd="blockp:" title="блок вещей, которые не зарабатывают">＋ в пассивы</span></div>`
+        <span class="pill btn ok" data-tgtadd="block::act">＋ блок</span>
+        <span class="pill btn" data-tgtadd="block::use" title="блок вещей, которые не зарабатывают">＋ в пассивы</span>
+        <span class="pill btn" data-tgtadd="block::fam" title="портфель близкого: Мама, Наталья… — не мои деньги, в капитал не идут">＋ в семью</span></div>`
       : `<div class="task finadd" style="margin-top:6px"><input id="fact_block" placeholder="новый блок портфеля (Крипта, Бизнес…)" style="flex:1"><span class="pill btn ok" data-fadd="block:">＋ блок</span></div>`}
   </div>
   ${!tgt && (d.byType.length || (d.byRegion || []).length) ? `
@@ -880,7 +913,8 @@ function secPortfolio(d, s) {
       <span class="meta">РАСПРЕДЕЛЕНИЕ · СЕЙЧАС ПРОТИВ ЦЕЛИ</span>
       ${split ? `<span class="moncuts">
         ${[['act', 'инвестиции'], ...(safes.length ? [['safe', 'резерв']] : []), ['use', 'пользовательские'],
-           ...(froz.length ? [['frozen', 'заморозка']] : []), ...(fams.length ? [['debt', 'обязательства']] : []),
+           ...(froz.length ? [['frozen', 'заморозка']] : []), ...(debtsN.length ? [['debt', 'обязательства']] : []),
+           ...(fams.length ? [['fam', 'семья']] : []),
            ['all', 'капитал целиком']].map(([k, t]) =>
           `<span class="pill btn${monSide === k ? ' ok' : ''}" data-monside="${k}">${t}</span>`).join('')}
       </span>` : ''}
@@ -1191,6 +1225,7 @@ function catStack(rows, total, planTotal) {
 // и на строку под списком — чтобы они не могли показать разное.
 // Капитал против того, что вне его: заморозка и семейное считаются, но в объём не идут.
 // Валютный разрез — тоже только по капиталу, иначе доля $ скачет от чужой квартиры.
+const OUT_VOL = ['debt', 'fam'];        // вне объёма: чужие деньги — долги и семейное
 const SIDE_CAP = ['act', 'safe'];       // капитал: инвестиции и резерв
 const SIDE_OUT = ['use', 'frozen'];     // фиксируем, но в капитал не считаем
 // Шапка плитки: название и — тише, обычным шрифтом — от чего считается число.
@@ -1210,8 +1245,10 @@ function capitalSplit(tree, rate) {
   const sum = (ns, k) => ns.reduce((a, n) => a + (n[k] || 0), 0);
   const inCap = pick(SIDE_CAP);
   const capital = sum(inCap, 'eur'), outside = sum(pick(SIDE_OUT), 'eur'), debts = sum(pick(['debt']), 'eur');
-  // all — весь объём без обязательств: они показываются отдельно и ни в один итог не входят
-  return { capital, outside, debts, all: capital + outside, net: capital + outside - debts,
+  const fam = sum(pick(['fam']), 'eur');   // портфели близких: ни в капитал, ни в объём
+  // all — весь объём без обязательств и без семейного: они показываются отдельно
+  // и ни в один итог не входят
+  return { capital, outside, debts, fam, all: capital + outside, net: capital + outside - debts,
     usd: sum(inCap, 'usdPart'), eur: sum(inCap, 'eurPart') };
 }
 
@@ -1940,7 +1977,7 @@ function renderFin() {
       'сумма частей портфеля «инвестиции» и «резерв» по текущим курсам. Пользовательские вещи и '
       + 'заморозка в капитал не входят, обязательства из него не вычитаются — они идут отдельной строкой.')}
       <div class="bignum">${cSum(capBy.capital)}</div>
-      <div class="meta">${(capBy.outside > 0 || capBy.debts > 0) ? `вне капитала ${cOne(capBy.outside)} · всего ${cOne(capBy.all)}${capBy.debts ? ` · обязательства ${cOne(capBy.debts)}, чистыми ${cOne(capBy.net)}` : ''}`
+      <div class="meta">${(capBy.outside > 0 || capBy.debts > 0 || capBy.fam > 0) ? `вне капитала ${cOne(capBy.outside)} · всего ${cOne(capBy.all)}${capBy.debts ? ` · обязательства ${cOne(capBy.debts)}, чистыми ${cOne(capBy.net)}` : ''}${capBy.fam ? ` · семья ${cOne(capBy.fam)}` : ''}`
         : (s.growth ? `прирост: ${s.growth.abs >= 0 ? '+' : ''}${fmt(s.growth.abs)} € (${s.growth.pct.toFixed(1)}%)` : '')}</div></div>
     ${(() => {
       const tot = capBy.capital, pe = tot > 0 ? Math.round(capBy.eur / tot * 100) : 0;   // €-часть капитала; $-часть = остаток
@@ -2198,13 +2235,14 @@ function bindFin() {
     }));
   document.querySelectorAll('[data-tgtadd]').forEach(el =>
     el.addEventListener('click', async () => {
-      const [kindRaw, pid] = el.dataset.tgtadd.split(':');
-      const passive = kindRaw === 'blockp';   // блок сразу в пассивы
-      const kind = passive ? 'block' : kindRaw;
+      const [kindRaw, pid, side] = el.dataset.tgtadd.split(':');
+      const kind = kindRaw === 'blockp' ? 'block' : kindRaw;          // старая разметка «блок в пассивы»
+      const want = side || (kindRaw === 'blockp' ? 'use' : 'act');
       const name = kind === 'block' ? document.getElementById('tgt_block')?.value.trim()
         : prompt(kind === 'section' ? 'Название раздела:' : 'Название актива:');
       if (!name || !name.trim()) return;
-      await finApi.add('tgt', { kind, parent_id: pid ? +pid : null, name: name.trim(), side: passive ? 'pas' : 'act' });
+      if (kind === 'block') await addTgtBlock(name.trim(), want);
+      else await finApi.add('tgt', { kind, parent_id: pid ? +pid : null, name: name.trim() });
       window.loadFin();
     }));
   document.querySelectorAll('[data-hadd]').forEach(el =>

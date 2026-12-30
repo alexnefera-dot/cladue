@@ -1849,7 +1849,9 @@ enum Api {
         case "tgt":
             let parent = numOpt(b["parent_id"]).map { Int($0) }
             let ord = Int(num(try db.rows("SELECT COALESCE(MAX(ord),0)+1 AS o FROM target_items WHERE parent_id IS ?", [parent]).first?["o"]))
-            let sides = ["act", "safe", "use", "frozen", "debt"]
+            // «use» и «fam» тут не было: блок, созданный кнопкой «＋ в пассивы», молча уезжал
+            // в инвестиции. Список должен совпадать с частями на экране.
+            let sides = ["act", "safe", "use", "frozen", "debt", "fam"]
             let side = sides.contains(b["side"] as? String ?? "") ? (b["side"] as! String) : "act"
             try db.run("INSERT INTO target_items(parent_id, ord, name, kind, value, currency, asset_type, side) VALUES(?,?,?,?,?,?,?,?)",
                 [parent, ord, b["name"] as? String ?? "", b["kind"] as? String ?? "asset", b["value"] ?? NSNull(), b["currency"] as? String ?? "€", b["asset_type"] ?? NSNull(), side])
