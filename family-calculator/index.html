@@ -53,7 +53,7 @@ svg text{font:13px Onest,system-ui,sans-serif;fill:var(--mut)}
 .scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
 th,td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--mut);font-weight:600}
 th:first-child,td:first-child{text-align:left}thead th{position:sticky;top:0;background:var(--card)}
-.years{max-height:430px}tfoot td{font-weight:700}
+#years td b{font-weight:700}#years td:first-child,#years th:first-child{position:sticky;left:0;background:var(--card)}tfoot td{font-weight:700}
 .err{color:var(--hot);font-weight:600}
 .hint{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
 .cmp{display:grid;grid-template-columns:130px minmax(0,1fr);gap:4px 12px;align-items:center;font-size:14px;margin-bottom:14px}
@@ -80,11 +80,11 @@ button:disabled{opacity:.45;cursor:default}
 <div class="card"><h2>Сколько можно снимать</h2><div class="plans" id="plans"></div>
 <div class="plot"><svg id="plot" role="img" aria-label="Остаток на счёте по возрасту"></svg><div class="tip" hidden></div></div>
 <small>Карточка или клавиши 1–4 включают и скрывают линию. Недвижимость на графике не показана.</small></div>
-<div class="card"><h2>Что докупать сейчас</h2><div id="reb"></div></div>
-<div class="card"><h2>Если доходность другая</h2><p class="mut">Номинальная ставка, одинаковая до и после пенсии.</p><div class="scroll"><table><thead><tr><th>Годовых</th><th>К пенсии</th><th>Хватит на</th><th>В конце</th></tr></thead><tbody id="rates"></tbody></table></div></div>
 <div class="card"><div class="bar" style="justify-content:space-between"><h2>По годам</h2><button type="button" id="copy">Скопировать таблицу</button></div>
 <label class="f" style="max-width:300px;margin-bottom:12px">Сценарий снятия<select id="mode"></select></label>
-<div class="scroll years" tabindex="0"><table id="years"></table></div></div>
+<small id="ynote"></small><div id="years"></div></div>
+<div class="card"><h2>Что докупать сейчас</h2><div id="reb"></div></div>
+<div class="card"><h2>Если доходность другая</h2><p class="mut">Номинальная ставка, одинаковая до и после пенсии.</p><div class="scroll"><table><thead><tr><th>Годовых</th><th>К пенсии</th><th>Хватит на</th><th>В конце</th></tr></thead><tbody id="rates"></tbody></table></div></div>
 </div></div></div></section>
 
 <section id="family" hidden>
@@ -129,37 +129,37 @@ const PRE=[['Больше 15 лет',[80,0,10,10,0],[45,0,10,35,10]],['5–15 л
 const SHOCK={world:-.4,sp:-.4,gold:.1,bonds:0,cash:0};
 const PEOPLE={me:{n:'Я',own:'Вношу в месяц, $',help:'Помощь семьи, $',c:0},wife:{n:'Жена',own:'Жена вносит, $',help:'Я вношу за неё, $',c:1},mom:{n:'Мама',own:'Мама вносит, $',help:'Я вношу за маму, $',c:2}};
 const zip=a=>Object.fromEntries(ASSETS.map(([k],i)=>[k,a[i]]));
-const mk=(begin,ret,finish,now,own,help,add,take,pre,props=[])=>({begin,ret,finish,own,help,add,take,now:zip(now),before:zip(PRE[pre][1]),after:zip(PRE[pre][2]),props});
+const mk=(begin,ret,finish,start,now,own,help,add,take,pre,props=[])=>({begin,ret,finish,start,own,help,add,take,now:zip(now),before:zip(PRE[pre][1]),after:zip(PRE[pre][2]),props});
 const DEF=()=>({set:{scn:'base',real:true,crash:false,own:{world:6.5,sp:6,gold:5,bonds:4.5,cash:3,re:3,infl:2.5}},
-me:mk(35,60,90,[8000,4000,1500,0,1500],700,0,0,2000,0,[{name:'Квартира',value:120000,rent:0,sell:false}]),
-wife:mk(33,60,90,[5000,0,500,0,500],300,200,0,1500,0),mom:mk(55,70,90,[1000,0,0,0,0],100,100,100,1000,1)});
+me:mk(35,60,90,1500,[8000,4000,1500,0,0],700,0,0,2000,0,[{name:'Квартира',value:120000,rent:0,sell:false}]),
+wife:mk(33,60,90,500,[5000,0,500,0,0],300,200,0,1500,0),mom:mk(55,70,90,1000,[0,0,0,0,0],100,100,100,1000,1)});
 let S=DEF(),tab='me',vis=[1,1,1,1],last=null;
 const num=(v,d)=>Number.isFinite(v)?v:d;
 function clean(k,o){const d=DEF()[k];if(!o||typeof o!=='object')return d;const r={...d};
  if(k==='set'){r.scn=SCN[o.scn]||o.scn==='own'?o.scn:'base';r.real=!!o.real;r.crash=!!o.crash;r.own=Object.fromEntries(Object.keys(d.own).map(a=>[a,num(o.own?.[a],d.own[a])]));return r}
- for(const f of['begin','ret','finish','own','help','add','take'])r[f]=num(o[f],d[f]);
+ for(const f of['begin','ret','finish','own','help','add','take'])r[f]=num(o[f],d[f]);r.start=num(o.start,0);
  for(const f of['now','before','after'])r[f]=Object.fromEntries(ASSETS.map(([a])=>[a,num(o[f]?.[a],d[f][a])]));
  r.props=(Array.isArray(o.props)?o.props:[]).slice(0,20).map(x=>({name:String(x.name??''),value:num(x.value,0),rent:num(x.rent,0),sell:!!x.sell}));return r}
 
 /* --- модель --- */
-const total=o=>Object.values(o).reduce((a,b)=>a+b,0);
+const total=o=>Object.values(o).reduce((a,b)=>a+b,0),begun=p=>p.start+total(p.now);
 function mix(w,r){const t=total(w);return t?ASSETS.reduce((s,[k])=>s+w[k]*r[k],0)/t:0}
 const cur=()=>S.set.scn==='own'?S.set.own:SCN[S.set.scn];
 function sim({begin,ret,finish,start,contrib,addAfter,bump,take,before,after}){
- let b=start,k=start,n=0,part=0,paid=0;const cut=(ret-begin)*12,pts=[b],rows=[[begin,0,0,0,b]];
- if(!cut){b=k=pts[0]=rows[0][4]=bump(b)}
+ let b=start,k=start,n=0,part=0,paid=0;const cut=(ret-begin)*12,pts=[b],rows=[];let open=b,once=0;
+ if(!cut){b=k=pts[0]=bump(b);once=b-open}
  for(let y=begin+1;y<=finish;y++){const early=y<=ret,i=(1+(early?before:after)/100)**(1/12)-1,u=early?contrib:addAfter;let g=0,w=0;
   for(let m=0;m<12;m++){const h=b*i;g+=h;b+=h+u;
    if(!early){const a=Math.min(b,take);b-=a;w+=a;if(a+1e-7>=take)n++;else if(n===(y-ret-1)*12+m)part=a}
-   if(pts.length===cut){const x=bump(b);g+=x-b;b=x;k=b}
+   if(pts.length===cut){const x=bump(b);once+=x-b;b=x;k=b}
    pts.push(b)}
-  paid+=w;rows.push([y,12*u,g,w,b])}
+  paid+=w;rows.push({y,open,inn:12*u,once,out:w,b});open=b;once=0}
  return{b,k,n,part,paid,pts,rows,cut}}
 function model(p,over={}){const r=cur(),infl=S.set.real?r.infl:0,adj=x=>((1+x/100)/(1+infl/100)-1)*100;
  const nb=over.rate??mix(p.before,r),na=over.rate??mix(p.after,r),g=1+adj(r.re)/100,yrs=p.ret-p.begin;
  const rent=p.props.reduce((s,x)=>s+x.rent,0),rentAfter=p.props.reduce((s,x)=>s+(x.sell?0:x.rent),0),sold=p.props.reduce((s,x)=>s+(x.sell?x.value*g**yrs:0),0);
  const shock=S.set.crash?1+mix(p.after,SHOCK):1;
- const q={begin:p.begin,ret:p.ret,finish:p.finish,start:total(p.now),contrib:(over.contrib??p.own+p.help)+rent,addAfter:p.add+rentAfter,bump:b=>b*shock+sold,take:p.take,before:adj(nb),after:adj(na)};
+ const q={begin:p.begin,ret:p.ret,finish:p.finish,start:begun(p),rent,rentAfter,contrib:(over.contrib??p.own+p.help)+rent,addAfter:p.add+rentAfter,bump:b=>b*shock+sold,take:p.take,before:adj(nb),after:adj(na)};
  const main=sim(q),months=(p.finish-p.ret)*12,i=(1+q.after/100)**(1/12)-1,fac=Math.abs(i)>1e-12?i/((1+i)**months-1):1/months;
  const held=p.props.reduce((s,x)=>s+(x.sell?0:x.value*g**yrs),0);
  return{q,main,months,nb,na,held,sold,rentAfter,plans:()=>[main.k,main.k/2,0].map(t=>{const w=q.addAfter+main.k*i+(main.k-t)*fac;return{w,...sim({...q,take:w})}}).concat({w:p.take,...main})}}
@@ -191,10 +191,11 @@ const fld=(l,path,v)=>`<label class="f">${l}${inp('i-'+path.replace(/\./g,'-'),p
 function form(){const p=S[tab],P=PEOPLE[tab],yrs=p.ret-p.begin,rec=yrs>15?0:yrs>=5?1:2;
 $('form').innerHTML=`<h2>${P.n}</h2>${touched?'':'<p class="mut">Сейчас стоят примерные цифры. Замените их своими.</p>'}
 <div class="g3">${fld('Возраст сейчас','begin',p.begin)}${fld('Пенсия в','ret',p.ret)}${fld('Считаем до','finish',p.finish)}</div>
+<div style="margin-top:14px">${fld('Стартовый капитал, $ (деньги, которые ещё не вложены)','start',p.start)}</div><p id="begun" class="mut" style="margin-top:6px"></p>
 <h3>До пенсии</h3><div class="g2">${fld(P.own,'own',p.own)}${fld(P.help,'help',p.help)}</div>
 <h3>На пенсии, каждый месяц</h3><div class="g2">${fld('Хочется снимать, $','take',p.take)}${fld('Продолжаем вносить, $','add',p.add)}</div>
-<h3>Целевой портфель</h3><div class="as"><span>Актив</span><span>Есть сейчас, $</span><span>Цель до, %</span><span>Цель после, %</span>
-${ASSETS.map(([k,n])=>`<span>${esc(n)}</span>${inp('n-'+k,'now.'+k,p.now[k],esc(n)+', сейчас')}${inp('b-'+k,'before.'+k,p.before[k],esc(n)+', цель до пенсии')}${inp('a-'+k,'after.'+k,p.after[k],esc(n)+', цель на пенсии')}`).join('')}</div>
+<h3>Целевой портфель</h3><div class="as"><span>Актив</span><span>Уже куплено, $</span><span>Цель до, %</span><span>Цель после, %</span>
+${ASSETS.map(([k,n])=>`<span>${esc(n)}</span>${inp('n-'+k,'now.'+k,p.now[k],esc(n)+', уже куплено')}${inp('b-'+k,'before.'+k,p.before[k],esc(n)+', цель до пенсии')}${inp('a-'+k,'after.'+k,p.after[k],esc(n)+', цель на пенсии')}`).join('')}</div>
 <p id="sum" class="mut" style="margin-top:8px"></p>
 <small>Готовые доли по сроку до пенсии, подходящие выделены:</small><div class="pre">${PRE.map((x,j)=>`<button type="button" data-pre="${j}" class="${j===rec?'on':''}">${x[0]}</button>`).join('')}</div>
 <h3>Недвижимость</h3>${p.props.map((x,j)=>`<div class="prop"><label class="f">Название<input id="pn${j}" data-p="props.${j}.name" data-t="1" value="${esc(x.name)}"></label>
@@ -207,27 +208,35 @@ const NAMES=()=>[`Сохранить капитал`,`Оставить поло�
 function person(){const p=S[tab],e=[...$('form').querySelectorAll('[aria-invalid=true]')].length?'Исправьте выделенные поля: нужны числа от 0.':bad(p);
  $('err').hidden=!e;$('err').textContent=e;$('out').hidden=!!e;
  const sb=total(p.before),sa=total(p.after);$('sum').textContent=`Сумма: ${pc(sb)} до пенсии, ${pc(sa)} на пенсии.`+(Math.abs(sb-100)+Math.abs(sa-100)>.01?' Нужно 100%, пока пересчитываю пропорционально.':'');$('sum').className=Math.abs(sb-100)+Math.abs(sa-100)>.01?'err':'mut';
- if(e)return;
+ $('begun').textContent=`Уже куплено активов: ${usd(total(p.now))}. Всего на старте: ${usd(begun(p))}.`;if(e)return;
  const M=model(p),m=M.main,full=m.n>=M.months;last=M.plans();
  $('kpi').innerHTML=`<div><span>Накопится к ${p.ret} годам</span><b>${usd(m.k)}</b></div><div><span>${usd(p.take)} в месяц хватит</span><b>${!p.take?'—':full?'на весь срок':'на '+span(m.n)}</b></div><div><span>Останется в ${p.finish}</span><b>${usd(m.b)}</b></div><div><span>Портфель, годовых до и на пенсии</span><b>${pc(M.nb)} / ${pc(M.na)}</b></div>`;
- const c=need(p);$('goal').innerHTML=(c===null?`<p>Цель выполняется: ${usd(p.take)} в месяц можно снимать до ${p.finish} лет.</p>`:Number.isFinite(c)?`<p>Чтобы ${usd(p.take)} в месяц хватило до ${p.finish} лет, до пенсии нужно вносить <b>${usd(c)}</b> в месяц${p.props.some(x=>x.rent)?' вместе с арендой':''}. Сейчас ${usd(M.q.contrib)}.</p>`:'<p>До пенсии не осталось времени на взносы: уменьшите снятие или продайте часть недвижимости.</p>')
+ const c=need(p);$('goal').innerHTML=`<p>${flow(rowsOf(3),true)}</p>`+(c===null?`<p>Цель выполняется: ${usd(p.take)} в месяц можно снимать до ${p.finish} лет.</p>`:Number.isFinite(c)?`<p>Чтобы ${usd(p.take)} в месяц хватило до ${p.finish} лет, до пенсии нужно вносить <b>${usd(c)}</b> в месяц${p.props.some(x=>x.rent)?' вместе с арендой':''}. Сейчас ${usd(M.q.contrib)}.</p>`:'<p>До пенсии не осталось времени на взносы: уменьшите снятие или продайте часть недвижимости.</p>')
  +`<p>Осторожный ориентир: ${usd(m.k*.041/12)} в месяц. Это 4,1% капитала в год, столько Morningstar считает безопасным для 30 лет пенсии начиная с 2027-го.</p>`
  +(M.held?`<p>Отдельно недвижимость: около ${usd(M.held)} к пенсии${M.rentAfter?`, аренда ${usd(M.rentAfter)} в месяц уже в расчёте`:'. Дохода не даёт и в капитал не входит'}.</p>`:'')+(M.sold?`<p>В капитал вошла продажа недвижимости: ${usd(M.sold)}.</p>`:'');
  $('plans').innerHTML=last.map((o,j)=>`<button type="button" data-j="${j}" aria-pressed="${!!vis[j]}" style="--k:var(--c${j})">${NAMES()[j]}<b>${o.w<0?'внести '+usd(-o.w):usd(o.w)}/мес.</b>в ${p.finish}: ${usd(o.b)}</button>`).join('');
  draw();
- const C=p.own+p.help,T=total(p.now),raw=ASSETS.map(([k,n])=>[k,n,Math.max(0,p.before[k]/sb*(T+C)-p.now[k])]),R=raw.reduce((s,a)=>s+a[2],0);
- $('reb').innerHTML=`<p>${C&&R?`Ближайший взнос ${usd(C)}: <b>${raw.filter(a=>a[2]/R*C>=.5).map(a=>esc(a[1])+' '+usd(a[2]/R*C)).join(', ')}</b>.`:'Взносов нет, поэтому доли выравниваются только продажей и покупкой.'}</p><div class="scroll"><table><thead><tr><th>Актив</th><th>Сейчас</th><th>Цель</th><th>До цели</th></tr></thead><tbody>${ASSETS.filter(([k])=>p.now[k]||p.before[k]).map(([k,n])=>{const d=p.before[k]/sb*T-p.now[k];return`<tr><td>${esc(n)}</td><td>${T?pc(p.now[k]/T*100):'—'}</td><td>${pc(p.before[k]/sb*100)}</td><td>${Math.abs(d)<1?'в норме':(d>0?'купить ':'лишние ')+usd(Math.abs(d))}</td></tr>`}).join('')}</tbody></table></div><small>Лишнее не обязательно продавать: часто дешевле выровнять доли новыми взносами и не платить налог.</small>`;
+ const C=p.own+p.help+p.start,T=total(p.now),A=T+p.start,raw=ASSETS.map(([k,n])=>[k,n,Math.max(0,p.before[k]/sb*(T+C)-p.now[k])]),R=raw.reduce((s,a)=>s+a[2],0);
+ $('reb').innerHTML=`<p>${C&&R?`${p.start?`Стартовый капитал ${usd(p.start)} и ближайший взнос ${usd(p.own+p.help)}, всего ${usd(C)}`:`Ближайший взнос ${usd(C)}`}: <b>${raw.filter(a=>a[2]/R*C>=.5).map(a=>esc(a[1])+' '+usd(a[2]/R*C)).join(', ')}</b>.`:'Свободных денег и взносов нет, поэтому доли выравниваются только продажей и покупкой.'}</p><div class="scroll"><table><thead><tr><th>Актив</th><th>Сейчас</th><th>Цель</th><th>До цели</th></tr></thead><tbody>${ASSETS.filter(([k])=>p.now[k]||p.before[k]).map(([k,n])=>{const d=p.before[k]/sb*A-p.now[k];return`<tr><td>${esc(n)}</td><td>${T?pc(p.now[k]/T*100):'—'}</td><td>${pc(p.before[k]/sb*100)}</td><td>${Math.abs(d)<1?'в норме':(d>0?'купить ':'лишние ')+usd(Math.abs(d))}</td></tr>`}).join('')}</tbody></table></div><small>Лишнее не обязательно продавать: часто дешевле выровнять доли новыми взносами и не платить налог.</small>`;
  $('rates').innerHTML=[4,6,8,10,12].map(r=>{const o=model(p,{rate:r}),z=o.main;return`<tr><td>${r}%</td><td>${usd(z.k)}</td><td>${!p.take?'—':z.n>=o.months?'весь срок':span(z.n)}</td><td>${usd(z.b)}</td></tr>`}).join('');
  const v=$('mode').value||'3';$('mode').innerHTML=NAMES().map((n,j)=>`<option value="${j}">${n}</option>`).join('');$('mode').value=v;years()}
 function draw(){if(!last)return;const p=S[tab];chart($('plot'),[{n:'Накопления',c:'var(--ink)',d:last[3].pts.slice(0,last[3].cut+1).map((v,t)=>[p.begin+t/12,v])},...last.flatMap((o,j)=>vis[j]?[{n:NAMES()[j],c:`var(--c${j})`,dash:j===3,d:o.pts.map((v,t)=>[p.begin+t/12,Math.max(0,v)]).slice(o.cut)}]:[])],[[p.ret,'пенсия']],v=>v+' лет')}
-const HEAD=['Возраст','Внесли','Доход','Сняли','Остаток'];
-function years(){const r=last[+$('mode').value].rows,s=i=>r.reduce((a,x)=>a+x[i],0);$('years').innerHTML=`<thead><tr>${HEAD.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${r.map(x=>`<tr>${x.map((v,i)=>`<td>${i?fmt(v):v}</td>`).join('')}</tr>`).join('')}</tbody><tfoot><tr><td>Итого</td>${[1,2,3].map(i=>`<td>${fmt(s(i))}</td>`).join('')}<td>${fmt(r.at(-1)[4])}</td></tr></tfoot>`}
+const COLS=[['y','Возраст'],['open','Было'],['inn','+ Взносы'],['rent','+ Аренда'],['inc','+ Доход'],['once','± Разово'],['out','− Сняли'],['b','= Стало']];
+function rowsOf(j){const p=S[tab],R=Math.round,ex=j<3?Math.max(0,-last[j].w)*12:0,q=model(p).q;return last[j].rows.map(z=>{const early=z.y<=p.ret,rent=R(12*(early?q.rent:q.rentAfter)),o={y:z.y,open:R(z.open),rent,inn:R(z.inn-12*(early?q.rent:q.rentAfter)+(early?0:ex)),once:R(z.once),out:R(Math.max(0,z.out)),b:R(z.b)};o.inc=o.b-o.open-o.inn-o.rent-o.once+o.out;return o})}
+const add=(r,k)=>r.reduce((a,x)=>a+x[k],0),part=(r,early)=>r.filter(x=>(x.y<=S[tab].ret)===early);
+function flow(all,early){const r=part(all,early),p=S[tab],a=early||!r.length?null:r[0].open,t=k=>add(r,k),ends=r.length?r.at(-1).b:begun(p),o=t('once');
+ if(!r.length)return`До пенсии взносов уже не будет: на старте ${usd(begun(p))}.`;
+ return`${early?'На старте':'К пенсии'} ${usd(early?r[0].open:a)} + взносы ${usd(t('inn'))}${t('rent')?` + аренда ${usd(t('rent'))}`:''} ${t('inc')<0?'−':'+'} доход${S.set.real?' сверх инфляции':''} ${usd(Math.abs(t('inc')))}${o?` ${o<0?'−':'+'} ${[p.props.some(x=>x.sell)?'продажа недвижимости':'',S.set.crash?'обвал':''].filter(Boolean).join(' и ')} ${usd(Math.abs(o))}`:''}${early?'':` − сняли ${usd(t('out'))}`} = <b>${usd(ends)}</b>`}
+const shown=r=>COLS.filter(([k])=>k!=='rent'&&k!=='once'||r.some(x=>x[k]));
+function years(){const all=rowsOf(+$('mode').value),p=S[tab],C=shown(all),Y=new Date().getFullYear();
+ $('years').innerHTML=[[true,`До пенсии: с ${p.begin} до ${p.ret} лет`],[false,`На пенсии: с ${p.ret} до ${p.finish} лет`]].map(([early,h])=>{const r=part(all,early);return`<h3>${h}</h3><p>${flow(all,early)}</p>`+(r.length?`<div class="scroll"><table><thead><tr><th>Год</th>${C.map(c=>`<th>${c[1]}</th>`).join('')}</tr></thead><tbody>${r.map(x=>`<tr><td>${Y+x.y-p.begin}</td>${C.map(([k])=>`<td>${k==='y'?x.y:k==='b'?`<b>${fmt(x.b)}</b>`:fmt(x[k])}</td>`).join('')}</tr>`).join('')}</tbody><tfoot><tr><td>Итого</td>${C.map(([k])=>`<td>${k==='y'?'':k==='open'?fmt(r[0].open):k==='b'?fmt(r.at(-1).b):fmt(add(r,k))}</td>`).join('')}</tr></tfoot></table></div>`:'')}).join('');
+ $('ynote').textContent=(S.set.real?'Доход показан за вычетом инфляции, поэтому он меньше, чем будет на выписке брокера. Чтобы увидеть обычные суммы, снимите вверху отметку «В сегодняшних деньгах».':'Обычные суммы, без поправки на инфляцию.')+' Каждая строка: было + взносы + доход − сняли = стало. Возраст указан на конец строки.'}
 function family(){const Y=new Date().getFullYear(),K=Object.keys(PEOPLE),ok=K.filter(k=>!bad(S[k])),M=Object.fromEntries(ok.map(k=>[k,model(S[k])])),re=k=>S[k].props.reduce((s,x)=>s+x.value,0);
- const rows=[['Счёт сейчас',k=>usd(total(S[k].now))],['Недвижимость сейчас',k=>usd(re(k))],['Взнос в месяц',k=>usd(S[k].own+S[k].help)],['Год пенсии',k=>Y+S[k].ret-S[k].begin],['Капитал к пенсии',k=>usd(M[k].main.k)],['Хочется снимать',k=>usd(S[k].take)],['Можно до конца срока',k=>usd(M[k].plans()[2].w)],['Хватит',k=>M[k].main.n>=M[k].months?'весь срок':span(M[k].main.n)]];
+ const rows=[['Счёт сейчас',k=>usd(begun(S[k]))],['Недвижимость сейчас',k=>usd(re(k))],['Взнос в месяц',k=>usd(S[k].own+S[k].help)],['Год пенсии',k=>Y+S[k].ret-S[k].begin],['Капитал к пенсии',k=>usd(M[k].main.k)],['Хочется снимать',k=>usd(S[k].take)],['Можно до конца срока',k=>usd(M[k].plans()[2].w)],['Хватит',k=>M[k].main.n>=M[k].months?'весь срок':span(M[k].main.n)]];
  $('ftab').innerHTML=`<thead><tr><th></th>${K.map(k=>`<th>${PEOPLE[k].n}</th>`).join('')}</tr></thead><tbody>${rows.map(([n,f])=>`<tr><td>${n}</td>${K.map(k=>`<td>${M[k]?f(k):'проверьте ввод'}</td>`).join('')}</tr>`).join('')}</tbody>`;
  $('fleg').innerHTML=K.map(k=>`<span><span class="dot" style="--k:var(--c${PEOPLE[k].c})"></span>${PEOPLE[k].n}</span>`).join('');
  chart($('fplot'),ok.map(k=>({n:PEOPLE[k].n,c:`var(--c${PEOPLE[k].c})`,d:M[k].main.pts.map((v,t)=>[Y+t/12,Math.max(0,v)])})),[],v=>v);
- const mixs=[...ASSETS.map(([a,n])=>[n,K.reduce((s,k)=>s+S[k].now[a],0)]),['Недвижимость',K.reduce((s,k)=>s+re(k),0)]],T=mixs.reduce((s,a)=>s+a[1],0);
+ const mixs=[...ASSETS.map(([a,n])=>[n,K.reduce((s,k)=>s+S[k].now[a],0)]),['Ещё не вложено',K.reduce((s,k)=>s+S[k].start,0)],['Недвижимость',K.reduce((s,k)=>s+re(k),0)]],T=mixs.reduce((s,a)=>s+a[1],0);
  $('fmix').innerHTML=mixs.map(([n,v])=>`<div class="cmp" style="margin:0 0 8px"><span>${esc(n)}</span><div style="grid-template-columns:minmax(0,1fr) 150px"><i style="--k:var(--c0);width:${T?v/T*100:0}%"></i><span>${usd(v)} · ${T?pc(v/T*100):'0%'}</span></div></div>`).join('')}
 function macro(){const k=Object.keys(SCN),ex=a=>k.reduce((s,z)=>s+SCN[z][a]*SCN[z].p,0)/100;
  $('stab').innerHTML=`<thead><tr><th>Актив</th>${k.map(z=>`<th>${SCN[z].n}</th>`).join('')}<th>В среднем</th><th>Свои</th></tr></thead><tbody><tr><td>Вероятность</td>${k.map(z=>`<td>${SCN[z].p}%</td>`).join('')}<td></td><td></td></tr>${RATES.map(([a,n])=>`<tr><td>${esc(n)}</td>${k.map(z=>`<td>${pc(SCN[z][a])}</td>`).join('')}<td><b>${pc(ex(a))}</b></td><td>${inp('o-'+a,'own.'+a,S.set.own[a],esc(n)+', своя ставка')}</td></tr>`).join('')}</tbody>`;
@@ -270,7 +279,7 @@ const tog=j=>{vis[j]=!vis[j];person()};$('plans').onclick=e=>{const b=e.target.c
 document.addEventListener('keydown',e=>{if(!PEOPLE[tab]||$('out').hidden||e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.target.matches('input,select'))return;if(/^[1-4]$/.test(e.key))tog(+e.key-1)});
 $('mode').onchange=years;
 $('undo').onclick=()=>{const o=hist.pop();if(!o)return;const n=JSON.parse(o);for(const k of KEYS)if(JSON.stringify(n[k])!==JSON.stringify(S[k])){S[k]=n[k];changed(k)}committed=snap();$('undo').disabled=!hist.length;all()};
-$('copy').onclick=async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText([HEAD,...last[+$('mode').value].rows.map(r=>r.map(Math.round))].map(r=>r.join('\t')).join('\n'));b.textContent='Скопировано'}catch{b.textContent='Не удалось скопировать'}setTimeout(()=>b.textContent='Скопировать таблицу',1800)};
+$('copy').onclick=async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText((a=>{const C=shown(a);return[C.map(c=>c[1].replace(/^. /,'')),...a.map(x=>C.map(c=>x[c[0]]))]})(rowsOf(+$('mode').value)).map(r=>r.join('\t')).join('\n'));b.textContent='Скопировано'}catch{b.textContent='Не удалось скопировать'}setTimeout(()=>b.textContent='Скопировать таблицу',1800)};
 addEventListener('hashchange',all);let lw=0;const ro=new ResizeObserver(()=>{if(innerWidth!==lw){lw=innerWidth;PEOPLE[tab]?!$('out').hidden&&draw():tab==='family'&&family()}});ro.observe(document.body);
 function start(d){let o=null;try{o=JSON.parse(localStorage.getItem(LS))}catch{}if(d?.S)o=d.S;if(o)touched=true;load(o);committed=snap();window.claude?.hot?.snapshot?.(()=>({S}));all();cloud()}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
