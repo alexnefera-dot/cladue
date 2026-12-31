@@ -18,6 +18,7 @@ This file provides guidance to Claude Code and other AI assistants working in th
 ```
 cladue/
 ├── CLAUDE.md          # AI assistant guidance (this file)
+├── family-calculator/ # Семейный пенсионный калькулятор: одна HTML-страница без сборки
 └── .git/              # Git metadata
 ```
 
