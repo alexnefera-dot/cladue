@@ -1,12 +1,13 @@
 <!DOCTYPE html>
 <html lang="ru"><head><meta charset="utf-8">
 <title>Семейный пенсионный калькулятор</title>
-<meta name="claude:search" content="Семейный калькулятор пенсионного капитала с отдельными вкладками «Я», «Жена», «Мама» и общей сводкой. Человек вводит возраст, взносы, активы (фонды акций, золото, облигации, недвижимость) и целевые доли, а страница показывает капитал к пенсии, четыре сценария снятия, график и таблицу по годам. Есть макросценарии на 15 лет и сравнение S&P 500 с MSCI World. Светлый каменный фон, чёрный текст, кирпичный акцент.">
+<meta name="claude:search" content="Семейный калькулятор пенсионного капитала с отдельными вкладками «Я», «Жена», «Мама» и общей сводкой. Есть сравнение со стратегиями пенсионных фондов Норвегии, США, Канады, Японии, Австрии, Швейцарии и Швеции. Человек вводит возраст, взносы, активы (фонды акций, золото, облигации, недвижимость) и целевые доли, а страница показывает капитал к пенсии, четыре сценария снятия, график и таблицу по годам. Есть макросценарии на 15 лет и сравнение S&P 500 с MSCI World. Светлый каменный фон, чёрный текст, кирпичный акцент.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600;700&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--ink:light-dark(#14120f,#f1eeea);--mut:light-dark(#5b554d,#aaa39a);--card:light-dark(#fff,#211f1c);--line:light-dark(#d5d0c8,#3b3732);--hot:light-dark(#b8301a,#f0745c);--head:light-dark(#14120f,#0b0a09);
---c0:light-dark(#2a78d6,#3987e5);--c1:light-dark(#c8371e,#e0563c);--c2:light-dark(#1baf7a,#199e70);--c3:light-dark(#8a6500,#b98a1a)}
+--c0:light-dark(#2a78d6,#3987e5);--c1:light-dark(#c8371e,#e0563c);--c2:light-dark(#1baf7a,#199e70);--c3:light-dark(#8a6500,#b98a1a);
+--g0:light-dark(#257de0,#338ced);--g1:light-dark(#f47230,#e76624);--g2:light-dark(#00b894,#00a888);--g3:light-dark(#f2a600,#d28e05);--g4:light-dark(#6a4ce2,#9887ef)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Onest,system-ui,sans-serif;overflow-x:clip}
@@ -50,7 +51,8 @@ label.c{display:flex;gap:10px;align-items:center;min-height:44px}
 svg text{font:13px Onest,system-ui,sans-serif;fill:var(--mut)}
 .tip{position:absolute;top:4px;pointer-events:none;background:var(--ink);color:var(--card);border-radius:8px;padding:8px 10px;font-size:13px;white-space:nowrap}
 .dot{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--k);margin-right:7px}
-.scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+.st{padding:12px 0;border-top:1px solid var(--line)}.st small{display:block;max-width:90ch}.sb{display:flex;gap:2px;margin:6px 0}.sb i{height:26px;background:var(--k);color:#0b0b0b;font:600 13px/26px Onest,sans-serif;padding-left:6px;overflow:hidden}.sb i:first-child{border-radius:4px 0 0 4px}.sb i:last-child{border-radius:0 4px 4px 0}
+#ctab td:first-child{white-space:normal;min-width:120px}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
 th,td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--mut);font-weight:600}
 th:first-child,td:first-child{text-align:left}thead th{position:sticky;top:0;background:var(--card)}
 #years td b{font-weight:700}#years td:first-child,#years th:first-child{position:sticky;left:0;background:var(--card)}tfoot td{font-weight:700}
@@ -93,15 +95,21 @@ button:disabled{opacity:.45;cursor:default}
 <small>При заданном снятии, без недвижимости, которую не планируете продавать.</small></div>
 <div class="card"><h2>Из чего состоит имущество семьи сегодня</h2><div id="fmix"></div></div></section>
 
+<section id="funds" hidden>
+<div class="card"><h2>Как вкладывают пенсионные фонды</h2><p>Общего у них много: вложения по всему миру, акций от трети до трёх четвертей и заметная доля облигаций. В личных накоплениях, как у Vanguard и AP7, акций у молодых 90–100%, а к пенсии их доля снижается. Недвижимость они держат ту, что приносит аренду. Золото встречается редко и в малых долях.</p>
+<div class="bar" id="aleg" style="margin-bottom:12px"></div><div id="abar"></div><small>Доли до пенсии. Активы фондов сведены к тем, что можно купить самому. Доходности фондов в разных валютах и за разные годы, напрямую их не сравнить.</small></div>
+<div class="card"><h2>Что стратегия даст именно вам</h2><label class="f" style="max-width:260px;margin-bottom:12px">Для кого<select id="who"></select></label>
+<div class="scroll"><table id="ctab"></table></div><p class="mut" style="margin-top:12px">«Снимать» — сколько в месяц можно тратить до конца срока. «При обвале» — то же, если в год выхода на пенсию акции упадут на 40%. «Худший» — самый слабый из четырёх сценариев. При ровной доходности больше акций почти всегда выглядит лучше, поэтому смотрите и на последние два столбца.</p></div></section>
+
 <section id="macro" hidden>
-<div class="card"><h2>Основа портфеля: MSCI World, а не один S&P 500</h2>
-<p>J.P. Morgan ждёт от американских и мировых акций одинаковые 7,5% годовых на 10–15 лет. За ставку на одну страну вам не обещают премии, а риск выше. При этом США и так занимают около 72% MSCI World, так что от их роста вы не отказываетесь.</p>
-<p>Если Америка потеряет лидерство, доля других стран в фонде вырастет сама. Угадывать момент не придётся.</p>
+<div class="card"><h2>Основа: MSCI World, разбавленный акциями без США</h2>
+<p>J.P. Morgan ждёт от американских и мировых акций одинаковые 7,5% годовых на 10–15 лет. За ставку на одну страну премии не обещают, а риск выше.</p>
+<p>Но сам MSCI World тоже зависит от США и ИИ: Америка занимает около 72%. Если на каждые $60 в World добавить $20 в акции без США, её доля снизится примерно до 54%. Плата за это: при долгом буме ИИ портфель отстанет.</p>
 <h3>Во что превратятся $10 000 за 15 лет</h3><div id="cmp"></div><small>Номинально, до налогов и комиссий, по ставкам из таблицы ниже.</small></div>
-<div class="card"><h2>Сценарии на 15 лет</h2><p class="mut">Номинальная доходность в долларах, % годовых. Ставки и вероятности выбрал Claude, это суждение, а не расчёт по модели. База для S&P 500 лежит посередине между J.P. Morgan (7,5%) и Vanguard (4–5%), для World чуть выше из-за более дешёвых рынков вне США. Колонку «Свои» можно менять, затем выбрать её вверху страницы.</p>
+<div class="card"><h2>Сценарии на 15 лет</h2><p class="mut">Номинальная доходность в долларах, % годовых. Ставки и вероятности выбрал Claude, это суждение, а не расчёт по модели. База для S&P 500 лежит посередине между J.P. Morgan (7,5%) и Vanguard (4–5%), для акций без США я взял на 1 пункт больше: они дешевле. World посчитан как 72% США и 28% остальных стран. Колонку «Свои» можно менять, затем выбрать её вверху страницы.</p>
 <div class="scroll"><table class="tbl" id="stab"></table></div></div>
 <div class="cols">
-<div class="card"><h2>Как распределить</h2><div class="scroll"><table><thead><tr><th>До пенсии</th><th>World</th><th>Золото</th><th>Облиг.</th><th>Кэш</th></tr></thead><tbody id="mtab"></tbody></table></div>
+<div class="card"><h2>Как распределить</h2><div class="scroll"><table><thead><tr><th>До пенсии</th><th>World</th><th>Без США</th><th>Золото</th><th>Облиг.</th><th>Кэш</th></tr></thead><tbody id="mtab"></tbody></table></div>
 <p style="margin-top:12px">Золото страхует, а не служит двигателем: J.P. Morgan ждёт 5,5% против 7,5% у акций. С 1975 года оно росло в 8 из 11 крупных падений рынка США. Но в 2026-м само подешевело примерно на 14–16%, поэтому доля 10%, а не 30%.</p></div>
 <div class="card"><h2>Недвижимость</h2><ul><li>Без аренды её цена может расти, но денег каждый месяц она не даёт. Калькулятор показывает её отдельно и не прибавляет к пенсионному капиталу.</li><li>Сданная добавляет чистую аренду в поток.</li><li>С отметкой «Продать при выходе на пенсию» стоимость попадает на счёт в этот день.</li></ul></div>
 <div class="card"><h2>Что учтено в прогнозе</h2><ul>
@@ -119,26 +127,41 @@ button:disabled{opacity:.45;cursor:default}
 <script>{
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const fmt=x=>(Math.round(x)||0).toLocaleString('ru-RU'),usd=x=>(x<-.5?'−$':'$')+fmt(Math.abs(x)),pc=x=>(Math.round(x*10)/10).toLocaleString('ru-RU')+'%';
-const ASSETS=[['world','MSCI World'],['sp','S&P 500'],['gold','Золото'],['bonds','Облигации'],['cash','Кэш']];
-const RATES=[...ASSETS,['re','Недвижимость, рост цены'],['infl','Инфляция']];
-const SCN={base:{n:'Базовый',p:50,world:6.5,sp:6,gold:5,bonds:4.5,cash:3,re:3,infl:2.5},
-frag:{n:'Деглобализация',p:25,world:4.5,sp:4,gold:7,bonds:4,cash:3.5,re:4,infl:4},
-war:{n:'Большая война',p:10,world:2,sp:2,gold:8,bonds:3,cash:3,re:1,infl:4.5},
-ai:{n:'Бум ИИ',p:15,world:8.5,sp:9,gold:3,bonds:4.5,cash:3,re:4,infl:2.5}};
-const PRE=[['Больше 15 лет',[80,0,10,10,0],[45,0,10,35,10]],['5–15 лет',[65,0,10,25,0],[45,0,10,35,10]],['Меньше 5 лет',[45,0,10,35,10],[45,0,10,35,10]]];
-const SHOCK={world:-.4,sp:-.4,gold:.1,bonds:0,cash:0};
+const ASSETS=[['world','MSCI World'],['xus','Акции без США'],['sp','S&P 500'],['reit','Фонды недвижимости'],['gold','Золото'],['bonds','Облигации'],['cash','Кэш']];
+const RATES=[...ASSETS,['re','Своя недвижимость, рост цены'],['infl','Инфляция']];
+const SCN={base:{n:'Базовый',p:50,world:6.3,xus:7,sp:6,reit:6,gold:5,bonds:4.5,cash:3,re:3,infl:2.5},
+frag:{n:'Деглобализация',p:25,world:4.3,xus:5,sp:4,reit:5,gold:7,bonds:4,cash:3.5,re:4,infl:4},
+war:{n:'Большая война',p:10,world:1.9,xus:1.5,sp:2,reit:1,gold:8,bonds:3,cash:3,re:1,infl:4.5},
+ai:{n:'Бум ИИ',p:15,world:8.4,xus:7,sp:9,reit:5.5,gold:3,bonds:4.5,cash:3,re:4,infl:2.5}};
+/* доли: World, без США, S&P 500, фонды недвижимости, золото, облигации, кэш */
+const hz=y=>y>15?0:y>=5?1:2,fix=(a,b=a)=>()=>[a,b];
+const STR=[
+{id:'dil',n:'World 60/20 с разбавлением',w:y=>[[[60,20,0,0,10,10,0],[49,16,0,0,10,25,0],[34,11,0,0,10,35,10]][hz(y)],[34,11,0,0,10,35,10]],t:'Мой выбор для вас. США около 54% акций вместо 72%. Доля акций ниже, если до пенсии меньше 15 лет.'},
+{id:'one',n:'Простой World',w:y=>[[[80,0,0,0,10,10,0],[65,0,0,0,10,25,0],[45,0,0,0,10,35,10]][hz(y)],[45,0,0,0,10,35,10]],t:'Один фонд акций вместо двух. Проще вести, но больше США и ИИ.'},
+{id:'no',n:'Норвегия, нефтяной фонд',w:fix([52,20,0,2,0,26,0]),t:'На 30 июня 2026: 72% акции, 26% облигации, около 2% недвижимость и энергетика. 6,6% годовых за 1998–2025, или 4,3% сверх инфляции и расходов.',u:'https://www.nbim.no/en/news-and-insights/reports/2025/annual-report-2025/web-report-annual-report-2025/'},
+{id:'cal',n:'США, CalPERS',w:fix([75,0,0,0,0,25,0]),t:'Пенсии госслужащих Калифорнии. С июля 2026 ориентир всего фонда: 75% акции, 25% облигации. На деле 36% лежит в частных активах, есть и заёмные деньги.',u:'https://www.calpers.ca.gov/newsroom/calpers-news/2025/calpers-board-adopts-streamlined-investment-approach-to-seize-market-opportunities'},
+{id:'us',n:'США, средний госфонд',w:fix([56,0,0,9,0,35,0]),t:'2025 год: 42% акции, 14% частные компании, 9% недвижимость, 21% облигации, остальное хедж-фонды и прочее. Частные компании я заменил акциями, прочее облигациями.',u:'https://publicplansdata.org/quick-facts/national/'},
+{id:'van',n:'США, Vanguard по возрасту',w:fix([75,15,0,0,0,10,0],[25,5,0,0,0,70,0]),t:'Так копят обычные американцы: 90% акций в 25 лет, 50% в 65 и 30% к 72. Примерно 40% акций вне США. В расчёте переход упрощён.',u:'https://workplace.vanguard.com/investment/strategies/tdf-glide-path.html'},
+{id:'ca',n:'Канада, CPP',w:fix([58,0,0,20,0,22,0]),t:'Март 2026: 36% акции, 22% частные компании, 20% недвижимость и инфраструктура, 22% облигации и кредиты. 8,8% годовых за 10 лет в канадских долларах.',u:'https://www.ai-cio.com/?p=105058'},
+{id:'jp',n:'Япония, GPIF',w:fix([25,25,0,0,0,50,0]),t:'Четыре равные части: свои и иностранные акции, свои и иностранные облигации. 4,67% годовых с 2001 года в иенах.',u:'https://www.gpif.go.jp/en/performance/73509681gpif/annual_report_summary_2025_en.pdf'},
+{id:'at',n:'Австрия, пенсионные кассы',w:fix([45,0,0,5,0,45,5]),t:'Сентябрь 2026: 45% акции, 45% облигации, 5% недвижимость, 5% прочее. 5,02% годовых за 35 лет.',u:'https://www.oekb.at/kapitalmarkt-services/unser-datenangebot/veranlagungsentwicklung-der-pensionskassen.html'},
+{id:'ch',n:'Швейцария, пенсионные кассы',w:fix([34,0,0,25,0,41,0]),t:'Около 34% акции и четверть в недвижимости, которая сдаётся. Остальное я отнёс к облигациям. У одной из касс, Migros, около 3% золота.',u:'https://www.swisscanto.com/ch/de/institutionelle/pensionskassenstudie/studienresultate/pensionskassenstudie-2026.html'},
+{id:'se',n:'Швеция, AP7 Såfa',w:fix([100,0,0,0,0,0,0],[35,0,0,0,0,65,0]),t:'До 55 лет всё в акциях мира, к 75 годам остаётся около трети. Фонд ещё берёт небольшое плечо, здесь его нет. Переход в расчёте раньше, к пенсии.',u:'https://www.ap7.se/english/ap7-safa/'}];
+const same=(a,b)=>ASSETS.every(([k])=>Math.abs(a[k]-b[k])<.01),strOf=p=>STR.find(x=>{const w=x.w(p.ret-p.begin);return same(p.before,zip(w[0]))&&same(p.after,zip(w[1]))});
+const put=(p,x)=>{const w=x.w(p.ret-p.begin);return{...p,before:zip(w[0]),after:zip(w[1]),glide:true}};
+const SHOCK={world:-.4,xus:-.4,sp:-.4,reit:-.35,gold:.1,bonds:0,cash:0};
 const PEOPLE={me:{n:'Я',own:'Вношу в месяц, $',help:'Помощь семьи, $',c:0},wife:{n:'Жена',own:'Жена вносит, $',help:'Я вношу за неё, $',c:1},mom:{n:'Мама',own:'Мама вносит, $',help:'Я вношу за маму, $',c:2}};
 const zip=a=>Object.fromEntries(ASSETS.map(([k],i)=>[k,a[i]]));
-const mk=(begin,ret,finish,start,now,own,help,add,take,pre,props=[])=>({begin,ret,finish,start,own,help,add,take,now:zip(now),before:zip(PRE[pre][1]),after:zip(PRE[pre][2]),props});
-const DEF=()=>({set:{scn:'base',real:true,crash:false,own:{world:6.5,sp:6,gold:5,bonds:4.5,cash:3,re:3,infl:2.5}},
-me:mk(35,60,90,1500,[8000,4000,1500,0,0],700,0,0,2000,0,[{name:'Квартира',value:120000,rent:0,sell:false}]),
-wife:mk(33,60,90,500,[5000,0,500,0,0],300,200,0,1500,0),mom:mk(55,70,90,1000,[0,0,0,0,0],100,100,100,1000,1)});
+const mk=(begin,ret,finish,start,now,own,help,add,take,props=[])=>put({begin,ret,finish,start,own,help,add,take,now:zip(now),props},STR[0]);
+const DEF=()=>({set:{scn:'base',real:true,crash:false,own:{world:6.3,xus:7,sp:6,reit:6,gold:5,bonds:4.5,cash:3,re:3,infl:2.5}},
+me:mk(35,60,90,1500,[8000,0,4000,0,1500,0,0],700,0,0,2000,[{name:'Квартира',value:120000,rent:0,sell:false}]),
+wife:mk(33,60,90,500,[5000,0,0,0,500,0,0],300,200,0,1500),mom:mk(55,70,90,1000,[0,0,0,0,0,0,0],100,100,100,1000)});
 let S=DEF(),tab='me',vis=[1,1,1,1],last=null;
 const num=(v,d)=>Number.isFinite(v)?v:d;
 function clean(k,o){const d=DEF()[k];if(!o||typeof o!=='object')return d;const r={...d};
  if(k==='set'){r.scn=SCN[o.scn]||o.scn==='own'?o.scn:'base';r.real=!!o.real;r.crash=!!o.crash;r.own=Object.fromEntries(Object.keys(d.own).map(a=>[a,num(o.own?.[a],d.own[a])]));return r}
- for(const f of['begin','ret','finish','own','help','add','take'])r[f]=num(o[f],d[f]);r.start=num(o.start,0);
- for(const f of['now','before','after'])r[f]=Object.fromEntries(ASSETS.map(([a])=>[a,num(o[f]?.[a],d[f][a])]));
+ for(const f of['begin','ret','finish','own','help','add','take'])r[f]=num(o[f],d[f]);r.start=num(o.start,0);r.glide=!!o.glide;
+ for(const f of['now','before','after'])r[f]=Object.fromEntries(ASSETS.map(([a])=>[a,num(o[f]?.[a],o[f]?0:d[f][a])]));
  r.props=(Array.isArray(o.props)?o.props:[]).slice(0,20).map(x=>({name:String(x.name??''),value:num(x.value,0),rent:num(x.rent,0),sell:!!x.sell}));return r}
 
 /* --- модель --- */
@@ -148,18 +171,19 @@ const cur=()=>S.set.scn==='own'?S.set.own:SCN[S.set.scn];
 function sim({begin,ret,finish,start,contrib,addAfter,bump,take,before,after}){
  let b=start,k=start,n=0,part=0,paid=0;const cut=(ret-begin)*12,pts=[b],rows=[];let open=b,once=0;
  if(!cut){b=k=pts[0]=bump(b);once=b-open}
- for(let y=begin+1;y<=finish;y++){const early=y<=ret,i=(1+(early?before:after)/100)**(1/12)-1,u=early?contrib:addAfter;let g=0,w=0;
+ for(let y=begin+1;y<=finish;y++){const early=y<=ret,i=(1+(early?(before.call?before(y):before):after)/100)**(1/12)-1,u=early?contrib:addAfter;let g=0,w=0;
   for(let m=0;m<12;m++){const h=b*i;g+=h;b+=h+u;
    if(!early){const a=Math.min(b,take);b-=a;w+=a;if(a+1e-7>=take)n++;else if(n===(y-ret-1)*12+m)part=a}
    if(pts.length===cut){const x=bump(b);once+=x-b;b=x;k=b}
    pts.push(b)}
   paid+=w;rows.push({y,open,inn:12*u,once,out:w,b});open=b;once=0}
  return{b,k,n,part,paid,pts,rows,cut}}
-function model(p,over={}){const r=cur(),infl=S.set.real?r.infl:0,adj=x=>((1+x/100)/(1+infl/100)-1)*100;
+const step=(p,left)=>p.glide?Math.min(1,Math.max(0,(10-left)/10)):0;
+function model(p,over={}){const r=over.r??cur(),infl=S.set.real?r.infl:0,adj=x=>((1+x/100)/(1+infl/100)-1)*100;
  const nb=over.rate??mix(p.before,r),na=over.rate??mix(p.after,r),g=1+adj(r.re)/100,yrs=p.ret-p.begin;
  const rent=p.props.reduce((s,x)=>s+x.rent,0),rentAfter=p.props.reduce((s,x)=>s+(x.sell?0:x.rent),0),sold=p.props.reduce((s,x)=>s+(x.sell?x.value*g**yrs:0),0);
- const shock=S.set.crash?1+mix(p.after,SHOCK):1;
- const q={begin:p.begin,ret:p.ret,finish:p.finish,start:begun(p),rent,rentAfter,contrib:(over.contrib??p.own+p.help)+rent,addAfter:p.add+rentAfter,bump:b=>b*shock+sold,take:p.take,before:adj(nb),after:adj(na)};
+ const shock=(over.crash??S.set.crash)?1+mix(p.after,SHOCK):1;
+ const q={begin:p.begin,ret:p.ret,finish:p.finish,start:begun(p),rent,rentAfter,contrib:(over.contrib??p.own+p.help)+rent,addAfter:p.add+rentAfter,bump:b=>b*shock+sold,take:p.take,before:y=>{const f=step(p,p.ret-y+1);return adj(nb*(1-f)+na*f)},after:adj(na)};
  const main=sim(q),months=(p.finish-p.ret)*12,i=(1+q.after/100)**(1/12)-1,fac=Math.abs(i)>1e-12?i/((1+i)**months-1):1/months;
  const held=p.props.reduce((s,x)=>s+(x.sell?0:x.value*g**yrs),0);
  return{q,main,months,nb,na,held,sold,rentAfter,plans:()=>[main.k,main.k/2,0].map(t=>{const w=q.addAfter+main.k*i+(main.k-t)*fac;return{w,...sim({...q,take:w})}}).concat({w:p.take,...main})}}
@@ -188,7 +212,7 @@ function chart(svg,series,marks,xl){const W=svg.clientWidth,H=320;if(!W)return;c
 /* --- форма --- */
 const inp=(id,path,v,l)=>`<input id="${id}" data-p="${path}" inputmode="decimal" value="${String(v).replace('.',',')}" ${l?`aria-label="${l}"`:''}>`;
 const fld=(l,path,v)=>`<label class="f">${l}${inp('i-'+path.replace(/\./g,'-'),path,v)}</label>`;
-function form(){const p=S[tab],P=PEOPLE[tab],yrs=p.ret-p.begin,rec=yrs>15?0:yrs>=5?1:2;
+function form(){const p=S[tab],P=PEOPLE[tab];
 $('form').innerHTML=`<h2>${P.n}</h2>${touched?'':'<p class="mut">Сейчас стоят примерные цифры. Замените их своими.</p>'}
 <div class="g3">${fld('Возраст сейчас','begin',p.begin)}${fld('Пенсия в','ret',p.ret)}${fld('Считаем до','finish',p.finish)}</div>
 <div style="margin-top:14px">${fld('Стартовый капитал, $ (деньги, которые ещё не вложены)','start',p.start)}</div><p id="begun" class="mut" style="margin-top:6px"></p>
@@ -197,8 +221,9 @@ $('form').innerHTML=`<h2>${P.n}</h2>${touched?'':'<p class="mut">Сейчас с
 <h3>Целевой портфель</h3><div class="as"><span>Актив</span><span>Уже куплено, $</span><span>Цель до, %</span><span>Цель после, %</span>
 ${ASSETS.map(([k,n])=>`<span>${esc(n)}</span>${inp('n-'+k,'now.'+k,p.now[k],esc(n)+', уже куплено')}${inp('b-'+k,'before.'+k,p.before[k],esc(n)+', цель до пенсии')}${inp('a-'+k,'after.'+k,p.after[k],esc(n)+', цель на пенсии')}`).join('')}</div>
 <p id="sum" class="mut" style="margin-top:8px"></p>
-<small>Готовые доли по сроку до пенсии, подходящие выделены:</small><div class="pre">${PRE.map((x,j)=>`<button type="button" data-pre="${j}" class="${j===rec?'on':''}">${x[0]}</button>`).join('')}</div>
-<h3>Недвижимость</h3>${p.props.map((x,j)=>`<div class="prop"><label class="f">Название<input id="pn${j}" data-p="props.${j}.name" data-t="1" value="${esc(x.name)}"></label>
+<label class="f">Готовая стратегия<select id="str"><option value="">Своя</option>${STR.map(x=>`<option value="${x.id}">${esc(x.n)}</option>`).join('')}</select></label><p id="strt" class="mut" style="margin:6px 0"></p>
+<label class="c"><input type="checkbox" id="gl" data-p="glide" ${p.glide?'checked':''}> Плавно переходить к доле «после» за 10 лет до пенсии</label>
+<h3>Своя недвижимость</h3>${p.props.map((x,j)=>`<div class="prop"><label class="f">Название<input id="pn${j}" data-p="props.${j}.name" data-t="1" value="${esc(x.name)}"></label>
 <div class="g2" style="margin-top:10px">${fld('Стоимость минус долг, $',`props.${j}.value`,x.value)}${fld('Чистая аренда в месяц, $',`props.${j}.rent`,x.rent)}</div>
 <label class="c"><input type="checkbox" id="ps${j}" data-p="props.${j}.sell" ${x.sell?'checked':''}> Продать при выходе на пенсию</label><button type="button" data-del="${j}">Удалить</button></div>`).join('')}
 <button type="button" id="addp" style="margin-top:12px">Добавить объект</button>`}
@@ -207,7 +232,7 @@ ${ASSETS.map(([k,n])=>`<span>${esc(n)}</span>${inp('n-'+k,'now.'+k,p.now[k],esc(
 const NAMES=()=>[`Сохранить капитал`,`Оставить половину`,`Потратить всё к ${S[tab].finish}`,'Своя сумма'];
 function person(){const p=S[tab],e=[...$('form').querySelectorAll('[aria-invalid=true]')].length?'Исправьте выделенные поля: нужны числа от 0.':bad(p);
  $('err').hidden=!e;$('err').textContent=e;$('out').hidden=!!e;
- const sb=total(p.before),sa=total(p.after);$('sum').textContent=`Сумма: ${pc(sb)} до пенсии, ${pc(sa)} на пенсии.`+(Math.abs(sb-100)+Math.abs(sa-100)>.01?' Нужно 100%, пока пересчитываю пропорционально.':'');$('sum').className=Math.abs(sb-100)+Math.abs(sa-100)>.01?'err':'mut';
+ const sb=total(p.before),sa=total(p.after),so=strOf(p);$('str').value=so?.id??'';$('strt').textContent=so?.t??'Доли заданы вручную.';$('sum').textContent=`Сумма: ${pc(sb)} до пенсии, ${pc(sa)} на пенсии.`+(Math.abs(sb-100)+Math.abs(sa-100)>.01?' Нужно 100%, пока пересчитываю пропорционально.':'');$('sum').className=Math.abs(sb-100)+Math.abs(sa-100)>.01?'err':'mut';
  $('begun').textContent=`Уже куплено активов: ${usd(total(p.now))}. Всего на старте: ${usd(begun(p))}.`;if(e)return;
  const M=model(p),m=M.main,full=m.n>=M.months;last=M.plans();
  $('kpi').innerHTML=`<div><span>Накопится к ${p.ret} годам</span><b>${usd(m.k)}</b></div><div><span>${usd(p.take)} в месяц хватит</span><b>${!p.take?'—':full?'на весь срок':'на '+span(m.n)}</b></div><div><span>Останется в ${p.finish}</span><b>${usd(m.b)}</b></div><div><span>Портфель, годовых до и на пенсии</span><b>${pc(M.nb)} / ${pc(M.na)}</b></div>`;
@@ -216,8 +241,8 @@ function person(){const p=S[tab],e=[...$('form').querySelectorAll('[aria-invalid
  +(M.held?`<p>Отдельно недвижимость: около ${usd(M.held)} к пенсии${M.rentAfter?`, аренда ${usd(M.rentAfter)} в месяц уже в расчёте`:'. Дохода не даёт и в капитал не входит'}.</p>`:'')+(M.sold?`<p>В капитал вошла продажа недвижимости: ${usd(M.sold)}.</p>`:'');
  $('plans').innerHTML=last.map((o,j)=>`<button type="button" data-j="${j}" aria-pressed="${!!vis[j]}" style="--k:var(--c${j})">${NAMES()[j]}<b>${o.w<0?'внести '+usd(-o.w):usd(o.w)}/мес.</b>в ${p.finish}: ${usd(o.b)}</button>`).join('');
  draw();
- const C=p.own+p.help+p.start,T=total(p.now),A=T+p.start,raw=ASSETS.map(([k,n])=>[k,n,Math.max(0,p.before[k]/sb*(T+C)-p.now[k])]),R=raw.reduce((s,a)=>s+a[2],0);
- $('reb').innerHTML=`<p>${C&&R?`${p.start?`Стартовый капитал ${usd(p.start)} и ближайший взнос ${usd(p.own+p.help)}, всего ${usd(C)}`:`Ближайший взнос ${usd(C)}`}: <b>${raw.filter(a=>a[2]/R*C>=.5).map(a=>esc(a[1])+' '+usd(a[2]/R*C)).join(', ')}</b>.`:'Свободных денег и взносов нет, поэтому доли выравниваются только продажей и покупкой.'}</p><div class="scroll"><table><thead><tr><th>Актив</th><th>Сейчас</th><th>Цель</th><th>До цели</th></tr></thead><tbody>${ASSETS.filter(([k])=>p.now[k]||p.before[k]).map(([k,n])=>{const d=p.before[k]/sb*A-p.now[k];return`<tr><td>${esc(n)}</td><td>${T?pc(p.now[k]/T*100):'—'}</td><td>${pc(p.before[k]/sb*100)}</td><td>${Math.abs(d)<1?'в норме':(d>0?'купить ':'лишние ')+usd(Math.abs(d))}</td></tr>`}).join('')}</tbody></table></div><small>Лишнее не обязательно продавать: часто дешевле выровнять доли новыми взносами и не платить налог.</small>`;
+ const C=p.own+p.help+p.start,T=total(p.now),A=T+p.start,gf=step(p,p.ret-p.begin),aim=k=>p.before[k]/sb*(1-gf)+p.after[k]/sa*gf,raw=ASSETS.map(([k,n])=>[k,n,Math.max(0,aim(k)*(T+C)-p.now[k])]),R=raw.reduce((s,a)=>s+a[2],0);
+ $('reb').innerHTML=`<p>${C&&R?`${p.start?`Стартовый капитал ${usd(p.start)} и ближайший взнос ${usd(p.own+p.help)}, всего ${usd(C)}`:`Ближайший взнос ${usd(C)}`}: <b>${raw.filter(a=>a[2]/R*C>=.5).map(a=>esc(a[1])+' '+usd(a[2]/R*C)).join(', ')}</b>.`:'Свободных денег и взносов нет, поэтому доли выравниваются только продажей и покупкой.'}</p><div class="scroll"><table><thead><tr><th>Актив</th><th>Сейчас</th><th>Цель</th><th>До цели</th></tr></thead><tbody>${ASSETS.filter(([k])=>p.now[k]||aim(k)).map(([k,n])=>{const d=aim(k)*A-p.now[k];return`<tr><td>${esc(n)}</td><td>${T?pc(p.now[k]/T*100):'—'}</td><td>${pc(aim(k)*100)}</td><td>${Math.abs(d)<1?'в норме':(d>0?'купить ':'лишние ')+usd(Math.abs(d))}</td></tr>`}).join('')}</tbody></table></div><small>Лишнее не обязательно продавать: часто дешевле выровнять доли новыми взносами и не платить налог.</small>`;
  $('rates').innerHTML=[4,6,8,10,12].map(r=>{const o=model(p,{rate:r}),z=o.main;return`<tr><td>${r}%</td><td>${usd(z.k)}</td><td>${!p.take?'—':z.n>=o.months?'весь срок':span(z.n)}</td><td>${usd(z.b)}</td></tr>`}).join('');
  const v=$('mode').value||'3';$('mode').innerHTML=NAMES().map((n,j)=>`<option value="${j}">${n}</option>`).join('');$('mode').value=v;years()}
 function draw(){if(!last)return;const p=S[tab];chart($('plot'),[{n:'Накопления',c:'var(--ink)',d:last[3].pts.slice(0,last[3].cut+1).map((v,t)=>[p.begin+t/12,v])},...last.flatMap((o,j)=>vis[j]?[{n:NAMES()[j],c:`var(--c${j})`,dash:j===3,d:o.pts.map((v,t)=>[p.begin+t/12,Math.max(0,v)]).slice(o.cut)}]:[])],[[p.ret,'пенсия']],v=>v+' лет')}
@@ -238,17 +263,25 @@ function family(){const Y=new Date().getFullYear(),K=Object.keys(PEOPLE),ok=K.fi
  chart($('fplot'),ok.map(k=>({n:PEOPLE[k].n,c:`var(--c${PEOPLE[k].c})`,d:M[k].main.pts.map((v,t)=>[Y+t/12,Math.max(0,v)])})),[],v=>v);
  const mixs=[...ASSETS.map(([a,n])=>[n,K.reduce((s,k)=>s+S[k].now[a],0)]),['Ещё не вложено',K.reduce((s,k)=>s+S[k].start,0)],['Недвижимость',K.reduce((s,k)=>s+re(k),0)]],T=mixs.reduce((s,a)=>s+a[1],0);
  $('fmix').innerHTML=mixs.map(([n,v])=>`<div class="cmp" style="margin:0 0 8px"><span>${esc(n)}</span><div style="grid-template-columns:minmax(0,1fr) 150px"><i style="--k:var(--c0);width:${T?v/T*100:0}%"></i><span>${usd(v)} · ${T?pc(v/T*100):'0%'}</span></div></div>`).join('')}
+const GR=[['Акции',['world','xus','sp']],['Недвижимость',['reit']],['Облигации',['bonds']],['Золото',['gold']],['Кэш',['cash']]];let who='me';
+function funds(){const p=S[who],e=bad(p);
+ $('who').innerHTML=Object.keys(PEOPLE).map(k=>`<option value="${k}">${PEOPLE[k].n}</option>`).join('');$('who').value=who;
+ $('aleg').innerHTML=GR.map((g,i)=>`<span><span class="dot" style="--k:var(--g${i})"></span>${g[0]}</span>`).join('');
+ $('abar').innerHTML=STR.map(x=>{const w=zip(x.w(p.ret-p.begin)[0]);return`<div class="st"><b>${esc(x.n)}</b><div class="sb">${GR.map((g,i)=>[g[0],g[1].reduce((s,k)=>s+w[k],0),i]).filter(a=>a[1]).map(a=>`<i title="${a[0]} ${a[1]}%" style="--k:var(--g${a[2]});flex:${a[1]}">${a[1]>=9?a[1]+'%':''}</i>`).join('')}</div><small>${esc(x.t)}${x.u?` <a href="${x.u}">Источник</a>`:''}</small></div>`}).join('');
+ if(e){$('ctab').innerHTML=`<tbody><tr><td class="err" style="white-space:normal">${e}</td></tr></tbody>`;return}
+ const can=(q,o)=>Math.max(0,model(q,o).plans()[2].w),now=strOf(p),L=STR.map(x=>[x,put(p,x)]);if(!now)L.unshift([{id:'',n:'Сейчас, свои доли'},p]);
+ $('ctab').innerHTML=`<thead><tr><th>Стратегия</th><th>К пенсии</th><th>Снимать</th><th>При обвале</th><th>Худший</th><th></th></tr></thead><tbody>${L.map(([x,q])=>`<tr><td>${esc(x.n)}</td><td>${usd(model(q).main.k)}</td><td><b>${usd(can(q))}</b></td><td>${usd(can(q,{crash:true}))}</td><td>${usd(Math.min(...Object.values(SCN).map(r=>can(q,{r}))))}</td><td>${x.id&&x!==now?`<button type="button" data-use="${x.id}">Применить</button>`:'выбрана'}</td></tr>`).join('')}</tbody>`}
 function macro(){const k=Object.keys(SCN),ex=a=>k.reduce((s,z)=>s+SCN[z][a]*SCN[z].p,0)/100;
  $('stab').innerHTML=`<thead><tr><th>Актив</th>${k.map(z=>`<th>${SCN[z].n}</th>`).join('')}<th>В среднем</th><th>Свои</th></tr></thead><tbody><tr><td>Вероятность</td>${k.map(z=>`<td>${SCN[z].p}%</td>`).join('')}<td></td><td></td></tr>${RATES.map(([a,n])=>`<tr><td>${esc(n)}</td>${k.map(z=>`<td>${pc(SCN[z][a])}</td>`).join('')}<td><b>${pc(ex(a))}</b></td><td>${inp('o-'+a,'own.'+a,S.set.own[a],esc(n)+', своя ставка')}</td></tr>`).join('')}</tbody>`;
- const top=1e4*1.09**15;$('cmp').innerHTML=k.map(z=>`<div class="cmp"><b>${SCN[z].n}</b><div>${[['world','var(--c0)'],['sp','var(--c1)']].map(([a,c])=>{const v=1e4*(1+SCN[z][a]/100)**15;return`<i style="--k:${c};width:${v/top*100}%"></i><span>${usd(v)}</span>`}).join('')}</div></div>`).join('')+'<div class="bar"><span><span class="dot" style="--k:var(--c0)"></span>MSCI World</span><span><span class="dot" style="--k:var(--c1)"></span>S&amp;P 500</span></div>';
- $('mtab').innerHTML=[...PRE.map(x=>[x[0],x[1]]),['На пенсии',PRE[0][2]]].map(([n,w])=>`<tr><td>${n}</td><td>${w[0]}%</td><td>${w[2]}%</td><td>${w[3]}%</td><td>${w[4]}%</td></tr>`).join('')}
+ const top=1e4*1.09**15;$('cmp').innerHTML=k.map(z=>`<div class="cmp"><b>${SCN[z].n}</b><div>${[['world','var(--c0)'],['xus','var(--c2)'],['sp','var(--c1)']].map(([a,c])=>{const v=1e4*(1+SCN[z][a]/100)**15;return`<i style="--k:${c};width:${v/top*100}%"></i><span>${usd(v)}</span>`}).join('')}</div></div>`).join('')+'<div class="bar"><span><span class="dot" style="--k:var(--c0)"></span>MSCI World</span><span><span class="dot" style="--k:var(--c2)"></span>Акции без США</span><span><span class="dot" style="--k:var(--c1)"></span>S&amp;P 500</span></div>';
+ $('mtab').innerHTML=[['Больше 15 лет',20],['5–15 лет',10],['Меньше 5 лет',1]].map(([n,y])=>[n,STR[0].w(y)[0]]).concat([['На пенсии',STR[0].w(1)[1]]]).map(([n,w])=>`<tr><td>${n}</td>${[0,1,4,5,6].map(i=>`<td>${w[i]}%</td>`).join('')}</tr>`).join('')}
 function opts(){const s=S.set;$('scn').innerHTML=Object.entries(SCN).map(([k,v])=>`<option value="${k}">${v.n}, вероятность ${v.p}%</option>`).join('')+'<option value="own">Свои ставки</option>';$('scn').value=s.scn;$('real').checked=s.real;$('crash').checked=s.crash;note()}
 function note(){const s=S.set,r=cur();$('optnote').textContent=(s.real?`Инфляция ${pc(r.infl)} вычтена: взносы и снятия растут вместе с ценами, суммы понятны по сегодняшним меркам.`:'Номинальные суммы без поправки на инфляцию.')+(s.crash?' В день выхода на пенсию акции падают на 40%, золото растёт на 10%.':'')}
-const TABS={me:'Я',wife:'Жена',mom:'Мама',family:'Семья',macro:'Что покупать'};
+const TABS={me:'Я',wife:'Жена',mom:'Мама',family:'Семья',funds:'Стратегии',macro:'Что покупать'};
 $('nav').innerHTML=Object.entries(TABS).map(([k,n])=>`<a href="#${k}">${n}</a>`).join('');
-function out(){PEOPLE[tab]?person():tab==='family'&&family()}
+function out(){PEOPLE[tab]?person():tab==='family'?family():tab==='funds'&&funds()}
 function all(){const h=location.hash.slice(1);tab=TABS[h]?h:'me';[...$('nav').children].forEach(a=>a.hash==='#'+tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
- $('person').hidden=!PEOPLE[tab];$('family').hidden=tab!=='family';$('macro').hidden=tab!=='macro';$('opts').hidden=tab==='macro';opts();if(PEOPLE[tab])form();if(tab==='macro')macro();out()}
+ $('person').hidden=!PEOPLE[tab];$('family').hidden=tab!=='family';$('macro').hidden=tab!=='macro';$('funds').hidden=tab!=='funds';$('opts').hidden=tab==='macro';opts();if(PEOPLE[tab])form();if(tab==='macro')macro();out()}
 
 /* --- сохранение --- */
 const KEYS=['set','me','wife','mom'],LS='famcalc1';let db=null,ready=false,dirty=new Set(),timer,busy=false,touched=false;const hist=[];
@@ -272,12 +305,12 @@ function setPath(o,path,v){const a=path.split('.'),l=a.pop();a.reduce((x,k)=>x[k
 function edit(e){const t=e.target,p=t.dataset.p;if(!p)return;const own=p.startsWith('own.');let v;
  if(t.type==='checkbox')v=t.checked;else if(t.dataset.t)v=t.value.slice(0,80);else{v=t.value.trim()===''?NaN:Number(t.value.replace(/[\s\u00a0]/g,'').replace(',','.'));const okv=Number.isFinite(v)&&(own?v>-50&&v<=50:v>=0&&v<=1e9);t.setAttribute('aria-invalid',!okv);if(!okv){out();return}}
  if(own){setPath(S.set,p,v);changed('set')}else{setPath(S[tab],p,v);changed(tab);out()}}
-$('form').oninput=edit;$('stab').oninput=edit;document.addEventListener('change',()=>commit());$('form').onsubmit=e=>e.preventDefault();
-$('form').onclick=e=>{const b=e.target.closest('button');if(!b)return;const p=S[tab];if(b.dataset.pre){const x=PRE[b.dataset.pre];p.before=zip(x[1]);p.after=zip(x[2])}else if(b.dataset.del)p.props.splice(+b.dataset.del,1);else if(b.id==='addp')p.props.push({name:'Новый объект',value:0,rent:0,sell:false});else return;changed(tab);commit();form();out()};
+$('form').oninput=edit;$('stab').oninput=edit;document.addEventListener('change',()=>commit());$('form').onchange=e=>{if(e.target.id==='str'&&e.target.value){S[tab]=put(S[tab],STR.find(x=>x.id===e.target.value));changed(tab);form();out();$('str').focus()}};$('form').onsubmit=e=>e.preventDefault();
+$('form').onclick=e=>{const b=e.target.closest('button');if(!b)return;const p=S[tab];if(b.dataset.del)p.props.splice(+b.dataset.del,1);else if(b.id==='addp')p.props.push({name:'Новый объект',value:0,rent:0,sell:false});else return;changed(tab);commit();form();out()};
 $('scn').onchange=e=>{S.set.scn=e.target.value;changed('set');note();out()};for(const k of['real','crash'])$(k).onchange=e=>{S.set[k]=e.target.checked;changed('set');note();out()};
 const tog=j=>{vis[j]=!vis[j];person()};$('plans').onclick=e=>{const b=e.target.closest('button');if(b){tog(+b.dataset.j);$('plans').children[+b.dataset.j].focus({preventScroll:true})}};
 document.addEventListener('keydown',e=>{if(!PEOPLE[tab]||$('out').hidden||e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.target.matches('input,select'))return;if(/^[1-4]$/.test(e.key))tog(+e.key-1)});
-$('mode').onchange=years;
+$('mode').onchange=years;$('who').onchange=e=>{who=e.target.value;funds()};$('ctab').onclick=e=>{const b=e.target.closest('button');if(!b)return;S[who]=put(S[who],STR.find(x=>x.id===b.dataset.use));changed(who);commit();funds()};
 $('undo').onclick=()=>{const o=hist.pop();if(!o)return;const n=JSON.parse(o);for(const k of KEYS)if(JSON.stringify(n[k])!==JSON.stringify(S[k])){S[k]=n[k];changed(k)}committed=snap();$('undo').disabled=!hist.length;all()};
 $('copy').onclick=async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText((a=>{const C=shown(a);return[C.map(c=>c[1].replace(/^. /,'')),...a.map(x=>C.map(c=>x[c[0]]))]})(rowsOf(+$('mode').value)).map(r=>r.join('\t')).join('\n'));b.textContent='Скопировано'}catch{b.textContent='Не удалось скопировать'}setTimeout(()=>b.textContent='Скопировать таблицу',1800)};
 addEventListener('hashchange',all);let lw=0;const ro=new ResizeObserver(()=>{if(innerWidth!==lw){lw=innerWidth;PEOPLE[tab]?!$('out').hidden&&draw():tab==='family'&&family()}});ro.observe(document.body);
